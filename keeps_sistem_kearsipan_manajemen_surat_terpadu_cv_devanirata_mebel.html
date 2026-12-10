@@ -1,0 +1,3236 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KEEPS — Sistem Kearsipan &amp; Manajemen Surat Terpadu CV. Devanirata Mebel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Alex+Brush&family=Dancing+Script:wght@600;700&family=Great+Vibes&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            script1: ['"Great Vibes"', 'cursive'],
+            script2: ['"Alex Brush"', 'cursive'],
+            script3: ['"Dancing Script"', 'cursive'],
+          },
+          colors: {
+            keeps: {
+              dark: '#091817',
+              card: '#0f2422',
+              mint: '#22e39c',
+              mintDark: '#129e6c',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.04);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(71, 85, 105, 0.55);
+    }
+
+    /* Word-like A4 Document Paper styling */
+    .a4-paper {
+      width: 100%;
+      max-width: 794px;
+      min-height: 980px;
+      background: #ffffff;
+      box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(15, 23, 42, 0.06);
+      border-radius: 8px;
+      padding: 48px 56px;
+      margin: 0 auto;
+    }
+    @media (max-width: 640px) {
+      .a4-paper {
+        padding: 24px 20px;
+        min-height: 680px;
+      }
+    }
+
+    .word-editor-area {
+      min-height: 360px;
+      outline: none;
+      line-height: 1.72;
+      color: #1e293b;
+    }
+    .word-editor-area h1, .word-editor-area h2, .word-editor-area h3 {
+      font-weight: 800;
+      margin: 0.75rem 0 0.35rem;
+      color: #0f172a;
+    }
+    .word-editor-area ul {
+      list-style-type: disc;
+      padding-left: 1.5rem;
+      margin: 0.5rem 0;
+    }
+    .word-editor-area ol {
+      list-style-type: decimal;
+      padding-left: 1.5rem;
+      margin: 0.5rem 0;
+    }
+
+    .sig-canvas {
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #print-area, #print-area * {
+        visibility: visible !important;
+      }
+      #print-area {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        background: #ffffff !important;
+        padding: 16px !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-emerald-200 selection:text-emerald-950">
+
+  <!-- Toast Banner Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-3 sm:px-0"></div>
+
+  <!-- Custom Confirmation Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-[95] hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 font-bold text-lg">!</div>
+        <div class="flex-1">
+          <h3 id="confirm-title" class="text-base font-bold text-slate-900">Konfirmasi Tindakan</h3>
+          <p id="confirm-message" class="text-sm text-slate-600 mt-1 leading-relaxed">Apakah Anda yakin ingin melanjutkan?</p>
+        </div>
+      </div>
+      <div class="mt-6 flex justify-end gap-2.5">
+        <button id="confirm-cancel-btn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">Batal</button>
+        <button id="confirm-ok-btn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition cursor-pointer">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detail Modal -->
+  <div id="detail-modal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-slate-950/65 backdrop-blur-xs p-3 sm:p-5 overflow-y-auto">
+    <div id="detail-modal-card" class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[90vh] flex flex-col">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+          <h3 id="detail-modal-title" class="font-bold text-sm sm:text-base truncate">Detail Arsip</h3>
+        </div>
+        <button id="detail-modal-close" type="button" class="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition cursor-pointer" aria-label="Tutup">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="detail-modal-body" class="p-5 sm:p-6 overflow-y-auto flex-1"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 1. LOGIN SCREEN ==================== -->
+  <section id="login-view" class="min-h-screen w-full bg-gradient-to-br from-[#071413] via-[#0c2320] to-[#081716] flex items-center justify-center p-4 sm:p-6 relative overflow-hidden">
+    <div class="absolute -top-28 -left-28 w-80 h-80 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-28 -right-28 w-96 h-96 rounded-full bg-teal-400/10 blur-3xl pointer-events-none"></div>
+
+    <div class="w-full max-w-md bg-[#0e2220]/95 backdrop-blur-md border border-emerald-500/20 rounded-3xl p-7 sm:p-9 shadow-[0_25px_70px_-15px_rgba(0,0,0,0.75)] relative z-10">
+      <div class="flex flex-col items-center text-center mb-7">
+        <div class="w-20 h-20 rounded-2xl bg-[#0a1a19] border border-emerald-400/30 shadow-[0_0_28px_rgba(34,227,156,0.22)] flex items-center justify-center mb-4">
+          <svg class="w-12 h-12" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo KEEPS">
+            <defs>
+              <filter id="envGlow" x="-25%" y="-25%" width="150%" height="150%">
+                <feGaussianBlur stdDeviation="2.2" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+            <rect x="9" y="15" width="46" height="34" rx="7" stroke="#22e39c" stroke-width="4.2" filter="url(#envGlow)" />
+            <path d="M12 18.5L29.6 33.4C30.9 34.5 33.1 34.5 34.4 33.4L52 18.5" stroke="#22e39c" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#envGlow)" />
+          </svg>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">KEEPS</h1>
+        <p class="text-xs sm:text-sm text-emerald-200/75 mt-1 font-medium">CV. Devanirata Mebel • Sistem Kearsipan &amp; Surat</p>
+      </div>
+
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label for="login-username" class="block text-xs font-semibold uppercase tracking-wider text-emerald-200/80 mb-1.5">Username</label>
+          <input
+            id="login-username"
+            name="username"
+            type="text"
+            required
+            autocomplete="username"
+            placeholder="Masukkan username"
+            class="w-full px-4 py-3 rounded-xl bg-[#071514] border border-emerald-500/25 text-white placeholder-slate-400/70 text-sm focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20 transition"
+          />
+        </div>
+
+        <div>
+          <label for="login-password" class="block text-xs font-semibold uppercase tracking-wider text-emerald-200/80 mb-1.5">Password</label>
+          <input
+            id="login-password"
+            name="password"
+            type="password"
+            required
+            autocomplete="current-password"
+            placeholder="Masukkan password"
+            class="w-full px-4 py-3 rounded-xl bg-[#071514] border border-emerald-500/25 text-white placeholder-slate-400/70 text-sm focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20 transition"
+          />
+        </div>
+
+        <p id="login-error" class="hidden text-xs font-medium text-rose-300 bg-rose-950/60 border border-rose-500/30 rounded-xl px-3.5 py-2.5"></p>
+
+        <button
+          type="submit"
+          class="w-full py-3.5 px-4 rounded-xl bg-emerald-400 hover:bg-emerald-300 active:scale-[0.99] text-slate-950 font-bold text-sm shadow-[0_8px_24px_rgba(34,227,156,0.28)] transition cursor-pointer mt-2"
+        >
+          Masuk ke Aplikasi
+        </button>
+      </form>
+
+      <div class="mt-6 pt-4 border-t border-emerald-500/15 text-center">
+        <button id="toggle-demo-info" type="button" class="text-xs text-emerald-300/80 hover:text-emerald-200 font-medium inline-flex items-center gap-1.5 cursor-pointer transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span>Info Akun Uji Coba</span>
+        </button>
+        <div id="demo-info-box" class="hidden mt-3 text-left bg-[#071514]/90 border border-emerald-500/20 rounded-xl p-3 text-xs text-slate-300 space-y-1">
+          <div class="flex justify-between"><span>Pimpinan:</span><code class="text-emerald-300">pimpinan / 123</code></div>
+          <div class="flex justify-between"><span>Sekretaris:</span><code class="text-emerald-300">sekretaris / 123</code></div>
+          <div class="flex justify-between"><span>Arsiparis:</span><code class="text-emerald-300">arsiparis / 123</code></div>
+          <div class="flex justify-between"><span>Unit Pengolah:</span><code class="text-emerald-300">unit / 123</code></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 2. APPLICATION WORKSPACE ==================== -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col bg-slate-100">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-40 bg-[#091817] text-white border-b border-emerald-500/20 shadow-md">
+      <div class="px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
+        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <button id="mobile-menu-btn" type="button" class="lg:hidden p-2 rounded-xl text-emerald-200 hover:bg-emerald-950/80 transition cursor-pointer" aria-label="Buka Menu">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+
+          <button id="header-logo-btn" type="button" class="flex items-center gap-2.5 text-left group cursor-pointer">
+            <div class="w-10 h-10 rounded-xl bg-[#0e2422] border border-emerald-400/30 flex items-center justify-center shrink-0 group-hover:border-emerald-300 transition">
+              <svg class="w-6 h-6" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="9" y="15" width="46" height="34" rx="7" stroke="#22e39c" stroke-width="4.5" />
+                <path d="M12 18.5L29.6 33.4C30.9 34.5 33.1 34.5 34.4 33.4L52 18.5" stroke="#22e39c" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+            <div class="truncate">
+              <div class="flex items-center gap-2">
+                <span class="font-extrabold tracking-tight text-base sm:text-lg text-white">KEEPS</span>
+                <span class="hidden md:inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">CV. Devanirata Mebel</span>
+              </div>
+              <p class="text-[11px] text-emerald-200/65 hidden sm:block truncate">Sistem Kearsipan &amp; Manajemen Surat Terpadu</p>
+            </div>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+          <!-- Quick Role Switcher -->
+          <div class="flex items-center gap-1.5 bg-[#0e2321] border border-emerald-500/25 rounded-xl px-2.5 py-1.5">
+            <span class="hidden xl:inline text-[11px] font-semibold text-emerald-300/80 uppercase tracking-wide">Peran:</span>
+            <select id="quick-role-select" aria-label="Ganti Peran Cepat" class="bg-transparent text-xs sm:text-sm font-semibold text-emerald-200 focus:outline-none cursor-pointer pr-1">
+              <option value="pimpinan" class="bg-slate-900 text-white">Pimpinan</option>
+              <option value="sekretaris" class="bg-slate-900 text-white">Sekretaris</option>
+              <option value="arsiparis" class="bg-slate-900 text-white">Arsiparis</option>
+              <option value="unit" class="bg-slate-900 text-white">Unit Pengolah</option>
+            </select>
+          </div>
+
+          <!-- Notification Bell -->
+          <div class="relative">
+            <button id="notif-bell-btn" type="button" class="relative p-2.5 rounded-xl bg-[#0e2321] hover:bg-emerald-950/90 border border-emerald-500/25 text-emerald-200 transition cursor-pointer" aria-label="Notifikasi">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+              <span id="notif-badge" class="hidden -top-1 -right-1 absolute min-w-[20px] h-5 px-1 rounded-full bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center shadow">0</span>
+            </button>
+
+            <div id="notif-dropdown" class="hidden fixed sm:absolute right-2 sm:right-0 left-2 sm:left-auto mt-2 sm:w-96 bg-white text-slate-800 rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-50">
+              <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                  <h4 class="text-sm font-bold text-slate-900">Notifikasi &amp; Peringatan Retensi</h4>
+                  <p class="text-[11px] text-slate-500">Pembaruan surat &amp; status JRA aktif/inaktif/siap musnah</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button id="mark-all-read-btn" type="button" class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 cursor-pointer">Tandai dibaca</button>
+                  <button id="clear-notifs-btn" type="button" class="text-xs font-semibold text-rose-600 hover:text-rose-700 cursor-pointer">Bersihkan</button>
+                </div>
+              </div>
+              <div id="notif-list" class="max-h-80 overflow-y-auto divide-y divide-slate-100"></div>
+            </div>
+          </div>
+
+          <!-- Logout Button -->
+          <button id="logout-btn" type="button" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-200 text-xs sm:text-sm font-semibold transition cursor-pointer flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+            <span class="hidden sm:inline">Keluar</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Body Grid: Sidebar + Main Content -->
+    <div class="flex-1 flex relative">
+      <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-950/50 z-30 hidden lg:hidden"></div>
+
+      <aside id="sidebar" class="fixed lg:sticky top-16 left-0 z-30 h-[calc(100vh-4rem)] w-64 bg-[#0b1d1c] text-slate-200 border-r border-emerald-500/15 flex flex-col justify-between transition-transform duration-200 -translate-x-full lg:translate-x-0 shrink-0">
+        <div class="p-4 overflow-y-auto">
+          <div class="bg-[#102927] border border-emerald-500/20 rounded-2xl p-3.5 mb-5">
+            <div class="flex items-center gap-3">
+              <div id="user-avatar" class="w-10 h-10 rounded-xl bg-emerald-400 text-slate-950 font-extrabold flex items-center justify-center text-sm shrink-0">PM</div>
+              <div class="min-w-0">
+                <p id="user-display-name" class="text-sm font-bold text-white truncate">Pimpinan</p>
+                <p id="user-role-badge" class="text-[11px] font-medium text-emerald-300 truncate">Pimpinan</p>
+              </div>
+            </div>
+          </div>
+
+          <p class="px-2.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300/60 mb-2">Menu Navigasi</p>
+          <nav id="sidebar-menu" class="space-y-1"></nav>
+        </div>
+
+        <div class="p-4 border-t border-emerald-500/15 text-[11px] text-emerald-200/55">
+          <p class="font-semibold text-emerald-200/80">KEEPS v2.5 • JRA Aktif</p>
+          <p class="mt-0.5">Tersimpan otomatis di localStorage.</p>
+        </div>
+      </aside>
+
+      <main id="main-content" class="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto"></main>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT APPLICATION ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // -----------------------------------------------------------------------
+      // 1. CONSTANTS & ROLE DEFINITIONS
+      // -----------------------------------------------------------------------
+      const STORAGE_KEY = 'KEEPS_DEVANIRATA_EXCEL249_EXACT_V3';
+
+      const ACCOUNTS = {
+        pimpinan: {
+          username: 'pimpinan',
+          password: '123',
+          role: 'pimpinan',
+          name: 'Bapak Hendra Devanirata',
+          roleTitle: 'Pimpinan',
+          avatar: 'PM',
+          menus: [
+            'Dashboard',
+            'Klasifikasi Arsip',
+            'Surat Masuk',
+            'Database Surat Keluar',
+            'Koreksi Surat Keluar',
+            'TTD Surat Keluar',
+            'Daftar Retensi'
+          ]
+        },
+        sekretaris: {
+          username: 'sekretaris',
+          password: '123',
+          role: 'sekretaris',
+          name: 'Sekretaris Perusahaan',
+          roleTitle: 'Sekretaris',
+          avatar: 'SK',
+          menus: [
+            'Dashboard',
+            'Klasifikasi Arsip',
+            'Surat Masuk',
+            'Database Surat Keluar',
+            'Buat Surat Keluar',
+            'Daftar Retensi'
+          ]
+        },
+        arsiparis: {
+          username: 'arsiparis',
+          password: '123',
+          role: 'arsiparis',
+          name: 'Arsiparis Utama',
+          roleTitle: 'Arsiparis',
+          avatar: 'AR',
+          menus: [
+            'Dashboard',
+            'Retensi Surat Masuk',
+            'Database Surat Keluar',
+            'Retensi Surat Keluar',
+            'Daftar Retensi'
+          ]
+        },
+        unit: {
+          username: 'unit',
+          password: '123',
+          role: 'unit',
+          name: 'Koordinator Unit Pengolah',
+          roleTitle: 'Unit Pengolah',
+          avatar: 'UP',
+          menus: [
+            'Dashboard',
+            'Klasifikasi Arsip',
+            'Surat Masuk',
+            'Database Surat Keluar',
+            'Buat Surat Keluar',
+            'Daftar Retensi'
+          ]
+        }
+      };
+
+      const KLASIFIKASI_ARSIP = [
+        { kode: 'PB/DM', nama: 'Penawaran Barang & Katalog Mebel Devanirata', retensiAktif: 2, retensiInaktif: 3, nasibAkhir: 'Dinilai Kembali', lokasi: 'Lemari A-01 • Rak 1' },
+        { kode: 'UD/DM', nama: 'Undangan Rapat, Kunjungan & Acara Instansi', retensiAktif: 1, retensiInaktif: 2, nasibAkhir: 'Musnah', lokasi: 'Lemari A-01 • Rak 2' },
+        { kode: 'PKK/RK', nama: 'Pesanan, Konfirmasi & Kerjasama Penjualan', retensiAktif: 2, retensiInaktif: 3, nasibAkhir: 'Dinilai Kembali', lokasi: 'Lemari A-02 • Rak 1' },
+        { kode: 'PF/DM', nama: 'Penagihan Faktur & Penyelesaian Pembayaran', retensiAktif: 5, retensiInaktif: 5, nasibAkhir: 'Dinilai Kembali', lokasi: 'Lemari A-02 • Rak 2' },
+        { kode: 'RKI', nama: 'Klaim, Komplain & Penyelesaian Klaim Pelanggan', retensiAktif: 2, retensiInaktif: 3, nasibAkhir: 'Dinilai Kembali', lokasi: 'Lemari B-01 • Rak 1' },
+        { kode: 'PP/DM', nama: 'Perkenalan Produk & Permintaan Penawaran', retensiAktif: 2, retensiInaktif: 3, nasibAkhir: 'Dinilai Kembali', lokasi: 'Lemari B-01 • Rak 2' },
+        { kode: '02/DM', nama: 'Korespondensi Operasional & Administrasi Mebel', retensiAktif: 2, retensiInaktif: 3, nasibAkhir: 'Dinilai Kembali', lokasi: 'Lemari B-02 • Rak 1' },
+        { kode: 'PRM/SK', nama: 'Arsip Permanen & Kebijakan CV. Devanirata Mebel', retensiAktif: 5, retensiInaktif: 10, nasibAkhir: 'Permanen', lokasi: 'Brankas Arsip Utama' }
+      ];
+
+      // 5 Exact Required Surat Masuk Records
+      function buildInitialSuratMasuk() {
+        return [
+          {
+            id: 'SM-001',
+            nomor: '032/PKK/RK/III/2021',
+            perihal: 'Pesanan',
+            tanggalSurat: '2021-03-04',
+            tanggalDisplay: '4 Maret 2021',
+            tanggalJamDiterima: '04-03-2021 / 09:15:20',
+            pengirim: 'PT. Mitra Karya Furnindo',
+            sifatSurat: 'Penting',
+            isiRingkas: 'Surat pesanan produk mebel dan perlengkapan ruang kantor dari pelanggan untuk pengiriman tahap awal Maret 2021.',
+            status: 'Open',
+            lokasiArsip: 'Lemari Masuk A-01 • Folder III/2021',
+            fileName: '032_PKK_RK_III_2021_Pesanan.pdf',
+            fileSize: '428 KB',
+            fileDataUrl: null,
+            retensi: {
+              aktifTahun: 2,
+              inaktifTahun: 3,
+              status: 'Aktif',
+              keterangan: 'JRA Aktif 2 thn, Inaktif 3 thn — Dinilai Kembali'
+            },
+            disposisi: [
+              {
+                dari: 'Sekretaris',
+                kepada: 'Unit Pengolah',
+                catatan: 'Harap verifikasi stok mebel dan jadwal pengiriman pesanan.',
+                waktu: '04-03-2021 / 10:05:00'
+              }
+            ]
+          },
+          {
+            id: 'SM-002',
+            nomor: '033/PKK/RK/III/2021',
+            perihal: 'Klaim',
+            tanggalSurat: '2021-03-11',
+            tanggalDisplay: '11 Maret 2021',
+            tanggalJamDiterima: '11-03-2021 / 13:40:12',
+            pengirim: 'PT. Nusantara Sejahtera Mebel',
+            sifatSurat: 'Segera',
+            isiRingkas: 'Pengajuan klaim atas ketidaksesuaian spesifikasi produk mebel pada pengiriman periode sebelumnya.',
+            status: 'Perlu Tindak Lanjut',
+            lokasiArsip: 'Lemari Masuk A-01 • Folder III/2021',
+            fileName: '033_PKK_RK_III_2021_Klaim.pdf',
+            fileSize: '512 KB',
+            fileDataUrl: null,
+            retensi: {
+              aktifTahun: 2,
+              inaktifTahun: 2,
+              status: 'Inaktif',
+              keterangan: 'JRA Inaktif — Menunggu evaluasi & penyelesaian klaim'
+            },
+            disposisi: [
+              {
+                dari: 'Pimpinan',
+                kepada: 'Unit Pengolah',
+                catatan: 'Lakukan pemeriksaan unit dan siapkan berita acara klaim.',
+                waktu: '11-03-2021 / 15:20:45'
+              }
+            ]
+          },
+          {
+            id: 'SM-003',
+            nomor: '035/PKK/RK/III/2021',
+            perihal: 'Penyelesaian Pembayaran',
+            tanggalSurat: '2021-03-17',
+            tanggalDisplay: '17 Maret 2021',
+            tanggalJamDiterima: '17-03-2021 / 11:10:05',
+            pengirim: 'PT. Cahaya Mandiri Utama',
+            sifatSurat: 'Biasa',
+            isiRingkas: 'Pemberitahuan pelunasan dan penyelesaian pembayaran invoice atas pengadaan set mebel.',
+            status: 'Selesai',
+            lokasiArsip: 'Lemari Masuk A-02 • Folder III/2021',
+            fileName: '035_PKK_RK_III_2021_Penyelesaian_Pembayaran.pdf',
+            fileSize: '364 KB',
+            fileDataUrl: null,
+            retensi: {
+              aktifTahun: 3,
+              inaktifTahun: 2,
+              status: 'Aktif',
+              keterangan: 'JRA Aktif — Dokumen penyelesaian pembayaran terverifikasi'
+            },
+            disposisi: []
+          },
+          {
+            id: 'SM-004',
+            nomor: '046/RKI/IV/2021',
+            perihal: 'Penyelesaian Klaim',
+            tanggalSurat: '2021-04-13',
+            tanggalDisplay: '13 April 2021',
+            tanggalJamDiterima: '13-04-2021 / 14:22:39',
+            pengirim: 'CV. Karya Mandiri Sentosa',
+            sifatSurat: 'Penting',
+            isiRingkas: 'Konfirmasi penyelesaian klaim penggantian barang dan kesepakatan administrasi tindak lanjut.',
+            status: 'Open',
+            lokasiArsip: 'Lemari Masuk A-01 • Folder IV/2021',
+            fileName: '046_RKI_IV_2021_Penyelesaian_Klaim.pdf',
+            fileSize: '489 KB',
+            fileDataUrl: null,
+            retensi: {
+              aktifTahun: 1,
+              inaktifTahun: 2,
+              status: 'Siap Musnah',
+              keterangan: 'JRA Siap Musnah — Masa simpan telah berakhir sesuai jadwal'
+            },
+            disposisi: []
+          },
+          {
+            id: 'SM-005',
+            nomor: '033/PKK/RK/III/2021',
+            perihal: 'Konfirmasi Persetujuan Pesanan',
+            tanggalSurat: '2021-03-07',
+            tanggalDisplay: '7 Maret 2021',
+            tanggalJamDiterima: '07-03-2021 / 08:50:18',
+            pengirim: 'PT. Bumi Perkasa Jaya',
+            sifatSurat: 'Segera',
+            isiRingkas: 'Surat konfirmasi persetujuan pesanan mebel sesuai penawaran dan spesifikasi teknis yang telah disepakati.',
+            status: 'Open',
+            lokasiArsip: 'Lemari Masuk A-01 • Folder III/2021',
+            fileName: '033_PKK_RK_III_2021_Konfirmasi_Persetujuan_Pesanan.pdf',
+            fileSize: '395 KB',
+            fileDataUrl: null,
+            retensi: {
+              aktifTahun: 2,
+              inaktifTahun: 3,
+              status: 'Aktif',
+              keterangan: 'JRA Aktif — Persetujuan pesanan dalam proses produksi'
+            },
+            disposisi: []
+          }
+        ];
+      }
+
+      // All 249 exact records from "Index Surat CV Devanirata Mebel - Urut Abjad.xlsx"
+      // Format per row: [no, namaPT, wilayah, nomorSurat, perihal, tanggalSurat (YYYY-MM-DD)]
+      const RAW_249_SURAT_KELUAR = [
+        [1, 'Bapak Pimpinan Klass Furnising', 'Malang', '25/PB/DM/II/2016', 'Penawaran Barang', '2016-02-19'],
+        [2, 'CV. Agen Tourist Service', 'Malang', '141/UD/DM/I/2016', 'Undangan', '2016-01-02'],
+        [3, 'CV. Agen Tourist Service', 'Malang', '156/UD/DM/I/2016', 'Permohonan Kerjasama', '2016-01-02'],
+        [4, 'CV. Agen Tourist Service', 'Malang', '147/PB/DM/I/2016', 'Penawaran Barang', '2016-01-04'],
+        [5, 'CV. Agen Tourist Service', 'Malang', '157/PB/DM/III/2016', 'Penawaran Barang', '2016-01-10'],
+        [6, 'CV. Agen Tourist Service', 'Malang', '142/UD/DM/I/2016', 'Undangan', '2016-01-11'],
+        [7, 'CV. Agen Tourist Service', 'Malang', '143/UD/DM/I/2016', 'Undangan', '2016-01-18'],
+        [8, 'CV. Agen Tourist Service', 'Malang', '144/PB/DM/II/2016', 'Penawaran Barang', '2016-02-01'],
+        [9, 'CV. Agen Tourist Service', 'Malang', '145/PP/DM/II/2016', 'Perkenalan Produk', '2016-02-03'],
+        [10, 'CV. Agen Tourist Service', 'Malang', '155/LL/DM/II/2016', 'Kenaikan Produk', '2016-02-03'],
+        [11, 'CV. Agen Tourist Service', 'Malang', '146/PB/DM/II/2016', 'Perkenalan Barang', '2016-02-04'],
+        [12, 'CV. Agen Tourist Service', 'Malang', '148/PB/DM/II/2016', 'Pengiriman Barang', '2016-02-11'],
+        [13, 'CV. Agen Tourist Service', 'Malang', '149/PB/DM/II/2016', 'Penawaran Barang', '2016-02-12'],
+        [14, 'CV. Agen Tourist Service', 'Malang', '150/PB/DM/II/2016', 'Balasan Pesanan', '2016-02-15'],
+        [15, 'CV. Agen Tourist Service', 'Malang', '151/PB/DM/II/2016', 'Perkenalan', '2016-02-16'],
+        [16, 'CV. Agen Tourist Service', 'Malang', '152/PB/DM/II/2016', 'Penawaran Kerja Sama', '2016-02-18'],
+        [17, 'CV. Agen Tourist Service', 'Malang', '158/PEM/DM/III/2016', 'Pemberitahuan', '2016-03-02'],
+        [18, 'CV. Agen Tourist Service', 'Malang', '153/PF/DM/III/2016', 'Penagihan Faktur', '2016-03-08'],
+        [19, 'CV. Agen Tourist Service', 'Malang', '159/PEM/DM/I/2016', 'Pemberitahuan', '2016-03-20'],
+        [20, 'CV. Agen Tourist Service', 'Malang', '160/PEM/DM/I/2016', 'Pemberitahuan', '2016-03-20'],
+        [21, 'CV. Alam Bewarna', 'Banda Aceh', '13/PP/DM/II/2016', 'Perkenalan Produk', '2016-02-03'],
+        [22, 'CV. Bakti Jati', 'Malang', '152/02/DM/II/2018', 'Balasan Pesanan', '2018-02-06'],
+        [23, 'CV. Bumi Merdeka', 'Surabaya', '73/CPB/DM/V/2016', 'Claim Pemesanan Barang', '2016-05-10'],
+        [24, 'CV. Devanirata Cabang', 'Kediri', '05/UD/DM/I/2016', 'Undangan Rapat Perusahaan', '2016-01-12'],
+        [25, 'CV. Devanirata Cabang', 'Kediri', '06/UD/DM/I/2016', 'Undangan', '2016-01-14'],
+        [26, 'CV. Devanirata Cabang Kepanjen', 'Malang', '10/UD/DM/I/2016', 'Undangan', '2016-01-22'],
+        [27, 'CV. Divas', 'Jakarta Selatan', '101/PB/DM/IV/2016', 'Perkenalan Barang', '2016-06-01'],
+        [28, 'CV. Divas', 'Jakarta Selatan', '102/PM/DM/IV/2016', 'Pesanan Makanan', '2016-06-01'],
+        [29, 'CV. Divas', 'Jakarta Selatan', '103/PM/DM/IV/2016', 'Pesanan Makanan', '2016-06-02'],
+        [30, 'CV. Divas', 'Jakarta Selatan', '104/PM/DM/IV/2016', 'Pesanan Makanan', '2016-06-03'],
+        [31, 'CV. Divas', 'Jakarta Selatan', '105/PB/DM/IV/2016', 'Pemesanan Makanan', '2016-06-06'],
+        [32, 'CV. Divas', 'Jakarta Selatan', '106/PM/DM/IV/2016', 'Pemesanan Makanan', '2016-06-09'],
+        [33, 'CV. Divas', 'Jakarta Selatan', '107/PB/DM/IV/2016', 'Pesanan Makanan', '2016-06-10'],
+        [34, 'CV. Divas', 'Jakarta Selatan', '108/PB/DM/IV/2016', 'Pengiriman Barang', '2016-06-10'],
+        [35, 'CV. Divas', 'Jakarta Selatan', '109/UD/DM/IV/2016', 'Undangan', '2016-06-13'],
+        [36, 'CV. Divas', 'Jakarta Selatan', '110/PB/DM/IV/2016', 'Surat Balasan', '2016-06-14'],
+        [37, 'CV. Divas', 'Jakarta Selatan', '111/PM/DM/IV/2016', 'Pesanan Makan Siang', '2016-06-15'],
+        [38, 'CV. Divas', 'Jakarta Selatan', '112/PM/DM/VI/2016', 'Pemesanan Makanan', '2016-06-15'],
+        [39, 'CV. Divas', 'Jakarta Selatan', '113/PM/DM/VI/2016', 'Pesanan Nasi Kotak', '2016-06-16'],
+        [40, 'CV. Divas', 'Jakarta Selatan', '114/UD/DM/VI/2016', 'Undangan', '2016-06-16'],
+        [41, 'CV. Divas', 'Jakarta Selatan', '115/PB/DM/VI/2016', 'Undangan', '2016-06-20'],
+        [42, 'CV. Divas', 'Jakarta Selatan', '116/PB/DM/VI/2016', 'Penawaran Barang', '2016-06-21'],
+        [43, 'CV. Divas', 'Jakarta Selatan', '117/PB/DM/VI/2016', 'Penawaran Barang', '2016-06-22'],
+        [44, 'CV. Divas', 'Jakarta Selatan', '118/PB/DM/VI/2016', 'Pengiriman Barang', '2016-06-24'],
+        [45, 'CV. Divas', 'Jakarta Selatan', '119/KPP/DM/VI/2016', 'Konfirmasi Pesan Peralatan', '2016-06-26'],
+        [46, 'CV. Divas', 'Jakarta Selatan', '120/PPB/DM/VI/2016', 'Pemberitahuan Pengiriman Barang', '2016-06-27'],
+        [47, 'CV. Ekspor Mebel', 'Malang', '178/02/DM/III/2018', 'Undangan Rapat Dinas', '2018-03-04'],
+        [48, 'CV. Ingin Maju', 'Banda Aceh', '222/PB/DM/II/2018', 'Penagihan Pembayaran II', '2018-02-20'],
+        [49, 'CV. Ingin Maju', 'Banda Aceh', '220/PB/DM/XI/2018', 'Penagihan Pembayaran', '2018-11-20'],
+        [50, 'CV. Jati Makmur', 'Malang', '202/02/DM/III/2018', 'Balasan Klaim Pemesanan', '2018-03-09'],
+        [51, 'CV. Jati Populer', 'Pekanbaru', '158/02/DM/II/2016', 'Keterlambatan Pengiriman Barang', '2016-02-12'],
+        [52, 'CV. Jati Raya', 'Malang', '206/02/DM/III/2018', 'Penagihan Faktur No 34/02/DM/III/18', '2018-03-13'],
+        [53, 'CV. Maju Jaya', 'Bandar Lampung', '65/PB/DM/IV/2016', 'Penawaran Barang', '2016-04-19'],
+        [54, 'CV. Makmur Sejahtera', 'Jember', '24/PB/DM/II/2016', 'Penawaran Kerja Sama', '2016-02-18'],
+        [55, 'CV. Mulya Abadi', 'Malang', '155/02/DM/II/2018', 'Komplain Keterlambatan Barang', '2018-02-09'],
+        [56, 'CV. Raja Batik', 'Jakarta Timur', '92/PB/DM/V/2016', 'Pesanan Barang', '2016-05-20'],
+        [57, 'CV. Suara Emas', 'Surabaya', '91/PP/DM/V/2016', 'Permintaan Penanggulahan Pembayaran', '2016-05-19'],
+        [58, 'CV. Toserba Terang Benderang', 'Bandung', '157/02/DM/II/2018', 'Surat Perkenalan Perusahaan', '2018-02-11'],
+        [59, 'CV. Udang', 'Bandung', '61/PKB/DM/IV/2016', 'Pengaduan Kerusakan Barang', '2016-04-14'],
+        [60, 'Diana Venturima', 'Sidoarjo', '79/PW/DM/V/2016', 'Panggilan Wawancara', '2016-05-12'],
+        [61, 'Frida kita', 'Jakarta', '19/PB/DM/II/2016', 'Pengiriman Barang', '2016-02-11'],
+        [62, 'Kepala SMKN 1 Malang', 'Malang', '89/PB/DM/V/2016', 'Penawaran Barang', '2016-05-18'],
+        [63, 'Kriya Melati', 'Bandung', '20/PB/DM/II/2016', 'Penawaran Barang', '2016-02-12'],
+        [64, 'Mandiri Utama', 'Blora', '60/KPB/DM/IV/2016', 'Klaim Pengiriman Barang', '2016-04-14'],
+        [65, 'Pemilik Toko Ingin Maju', 'Banda Aceh', '215/PB/DM/IV/2018', 'Penggantian Kerusakan Barang', '2018-04-01'],
+        [66, 'PT. Agung Laksana', 'Jakarta Timur', '68/PB/DM/IV/2016', 'Pengiriman Barang', '2016-04-26'],
+        [67, 'PT. Alam Raya', 'Depok', '217/PB/DM/I/2018', 'Konfirmasi Pesanan', '2018-01-17'],
+        [68, 'PT. Alam Semesta Raya', 'Surabaya', '71/PB/DM/V/2016', 'Penawaran Barang', '2016-05-10'],
+        [69, 'PT. Alam Semesta Raya', 'Surabaya', '76/PB/DM/V/2016', 'Penawaran Barang', '2016-05-12'],
+        [70, 'PT. Amorga', 'Jombang', '56/PB/DM/IV/2016', 'Penawaran Barang', '2016-04-08'],
+        [71, 'PT. Anoum', 'Surabaya', '54/PB/DM/IV/2016', 'Pemesanan Alat Perlengkapan Mebel', '2016-04-05'],
+        [72, 'PT. Anugerah Santosa', 'Malang', '95/PB/DM/V/2016', 'Pesanan Barang', '2016-05-23'],
+        [73, 'PT. Anugrah', 'Yogyakarta', '51/PB/DM/IV/2016', 'Claim Pemesanan Barang', '2016-04-04'],
+        [74, 'PT. Anugrah', 'Yogyakarta', '58/PB/DM/IV/2016', 'Penawaran Barang', '2016-04-08'],
+        [75, 'PT. Anugrah Jaya Eskport', 'Jakarta Pusat', '161/02/DM/II/2018', 'Klaim Kerusakan', '2018-02-15'],
+        [76, 'PT. Anugrah Jaya Mandiri', 'Jakarta Pusat', '52/KB/DM/IV/2016', 'Komplain Barang Rusak', '2016-04-05'],
+        [77, 'PT. Arini Kencana', 'Malang', '94/PB/DM/V/2016', 'Pemberitahuan Pengiriman Barang', '2016-05-23'],
+        [78, 'PT. Arini Kencana', 'Malang', '97/PB/DM/V/2016', 'Pesanan Barang', '2016-05-25'],
+        [79, 'PT. Ashari Mentari', 'Pemalang', '44/PB/DM/III/2016', 'Konfirmasi Pesanan', '2016-03-18'],
+        [80, 'PT. Asri Indah', 'Surabaya', '59/PKB/DM/IV/2016', 'Pengaduan Kerusakan Barang', '2016-04-12'],
+        [81, 'PT. Awsome', 'Malang', '180/02/DM/III/2018', 'Pengiriman Barang Furniture', '2018-03-05'],
+        [82, 'PT. Baba Elektronik', 'Malang', '99/PB/DM/V/2016', 'Pesanan Barang', '2016-05-31'],
+        [83, 'PT. Berkah', 'Jakarta', '50/PB/DM/III/2016', 'Penolakan Barang', '2016-03-28'],
+        [84, 'PT. Bintang Hastuti', 'Surabaya', '300/PB/DM/III/2018', 'Perkenalan', '2018-03-10'],
+        [85, 'PT. Brahma', 'Malang', '162/02/DM/II/2018', 'Pemberitahuan Tunggakan', '2018-02-16'],
+        [86, 'PT. Cahaya Hati', 'Semarang', '42/KB/DM/III/2016', 'Konfirmasi Barang', '2016-03-15'],
+        [87, 'PT. Cahaya Rukma', 'Sidoarjo', '35/PF/DM/III/2016', 'Penagihan Faktur No. 21/11/2016', '2016-03-08'],
+        [88, 'PT. Cahya Rukma', 'Malang', '33/PKB/DM/III/2016', 'Konfirmasi Pesanan', '2016-03-07'],
+        [89, 'PT. Cerah Jaya Nusantara', 'Malang', '161/PB/DM/IX/2016', 'Perkenalan', '2016-09-01'],
+        [90, 'PT. Cerah Jaya Nusantara', 'Malang', '162/PB/DM/IX/2016', 'Penawaran Almari', '2016-09-01'],
+        [91, 'PT. Cerah Jaya Nusantara', 'Malang', '163/PB/DM/IX/2016', 'Penawaran Barang', '2016-09-02'],
+        [92, 'PT. Cerah Jaya Nusantara', 'Malang', '164/PB/DM/IX/2016', 'Penawaran Barang', '2016-09-04'],
+        [93, 'PT. Cerah Jaya Nusantara', 'Malang', '165/KB/DM/IX/2016', 'Konfirmasi Barang', '2016-09-06'],
+        [94, 'PT. Cerah Jaya Nusantara', 'Malang', '166/KP/DM/IX/2016', 'Konfirmasi Pesanan', '2016-09-07'],
+        [95, 'PT. Cerah Jaya Nusantara', 'Malang', '167/KP/DM/IX/2016', 'Konfirmasi Pesanan', '2016-09-08'],
+        [96, 'PT. Cerah Jaya Nusantara', 'Malang', '168/KP/DM/IX/2016', 'Konfirmasi Pesanan', '2016-09-08'],
+        [97, 'PT. Cerah Jaya Nusantara', 'Malang', '169/PB/DM/IX/2016', 'Pengiriman Barang', '2016-09-12'],
+        [98, 'PT. Cerah Jaya Nusantara', 'Malang', '170/PB/DM/IX/2016', 'Pengiriman 2 Set Kursi Meja Tamu', '2016-09-13'],
+        [99, 'PT. Cerah Jaya Nusantara', 'Malang', '171/PB/DM/IX/2016', 'Pengiriman 3 Set Almari Baju', '2016-09-14'],
+        [100, 'PT. Cerah Jaya Nusantara', 'Malang', '172/PB/DM/IX/2016', 'Pengiriman Barang', '2016-09-15'],
+        [101, 'PT. Cerah Jaya Nusantara', 'Malang', '173/PB/DM/IX/2016', 'Pesanan Baju', '2016-09-19'],
+        [102, 'PT. Cerah Jaya Nusantara', 'Malang', '174/PB/DM/IX/2016', 'Pemesanan Baju dan Celana', '2016-09-19'],
+        [103, 'PT. Cerah Jaya Nusantara', 'Malang', '175/PB/DM/IX/2016', 'Pemesanan Barang', '2016-09-21'],
+        [104, 'PT. Cerah Jaya Nusantara', 'Malang', '176/PB/DM/IX/2016', 'Pemesanan Barang', '2016-09-22'],
+        [105, 'PT. Cerah Jaya Nusantara', 'Malang', '177/PB/DM/IX/2016', 'Penolakan Barang', '2016-09-26'],
+        [106, 'PT. Cerah Jaya Nusantara', 'Malang', '178/PB/DM/IX/2016', 'Penolakan Barang', '2016-09-26'],
+        [107, 'PT. Cerah Jaya Nusantara', 'Malang', '179/PB/DM/IX/2016', 'Penagihan Faktur No. 18/CNJ/IX/2016', '2016-09-27'],
+        [108, 'PT. Cerah Jaya Nusantara', 'Malang', '180/PB/DM/IX/2016', 'Penagihan Faktur No. 29/CJN/IX/2016', '2016-09-30'],
+        [109, 'PT. Citra Selasras', 'Malang', '201/PP/DM/III/2018', 'Penawaran Kerja Sama', '2018-03-08'],
+        [110, 'PT. Cokro Elektronik', 'Surabaya', '80/PP/DM/V/2016', 'Pengaduan Kesalahan Pengiriman Mesin', '2016-05-16'],
+        [111, 'PT. Damai Abadi', 'Malang', '17/PB/DM/II/2016', 'Penawaran Barang', '2016-02-08'],
+        [112, 'PT. Depan Jaya', 'Malang', '53/KB/DM/IV/2016', 'Konfirmasi Barang', '2016-04-05'],
+        [113, 'PT. Eka Jaya', 'Semarang', '31/KB/DM/III/2016', 'Konfirmasi Barang', '2016-03-02'],
+        [114, 'PT. Ekspor Jari', 'Malang', '151/02/DM/II/2018', 'Pemesanan Barang', '2018-02-05'],
+        [115, 'PT. Elek Mitra Jaya', 'Manggarin', '11/PB/DM/II/2016', 'Penawaran Barang', '2016-02-01'],
+        [116, 'PT. Elek Mitra Jaya', 'Manggarin', '223/PB/DM/XI/2018', 'Penawaran Furniture', '2018-11-09'],
+        [117, 'PT. Enggal We', 'Bandung', '69/PB/DM/IV/2016', 'Penolakan Barang', '2016-04-28'],
+        [118, 'PT. Faiz', 'Jakarta Selatan', '100/DM/V/2016', 'Pesanan Barang', '2016-05-31'],
+        [119, 'PT. Gentana Adiyahya', 'Bogor', '12/PB/DM/II/2016', 'Penawaran Barang', '2016-02-02'],
+        [120, 'PT. Giant Food', 'Malang', '16/PB/DM/II/2016', 'Penawaran Barang', '2016-02-08'],
+        [121, 'PT. Global Sarana', 'Sidoarjo', '93/PB/DM/V/2016', 'Pesanan Barang', '2016-05-20'],
+        [122, 'PT. Glosari Utami', 'Bandung', '77/PB/DM/V/2016', 'Pemesanan Barang', '2016-05-12'],
+        [123, 'PT. Grasindo', 'Surabaya', '98/PB/DM/V/2016', 'Pesanan Barang', '2016-05-30'],
+        [124, 'PT. House Interior', 'Surabaya', '02/UD/DM/I/2016', 'Undangan', '2016-01-04'],
+        [125, 'PT. House Interior', 'Surabaya', '03/UD/DM/I/2016', 'Undangan', '2016-01-08'],
+        [126, 'PT. House Interior', 'Surabaya', '01/UD/DM/I/2016', 'Undangan', '2016-01-12'],
+        [127, 'PT. Indah Furniture', 'Surabaya', '09/UD/DM/I/2016', 'Undangan', '2016-01-21'],
+        [128, 'PT. Indah Rama', 'Malang', '57/KP/DM/IV/2016', 'Konfirmasi Barang', '2016-04-08'],
+        [129, 'PT. Insan Mandiri', 'Surabaya', '74/CPB/DM/V/2016', 'Pesanan Barang', '2016-05-11'],
+        [130, 'PT. Jati Sentosa', 'Malang', '150/02/DM/II/2018', 'Permintaan Penawaran Barang', '2018-02-04'],
+        [131, 'PT. Jaya Mulya Indah', 'Malang', '63/PKB/DM/IV/2016', 'Pengaduan Kerusakan Barang', '2016-04-15'],
+        [132, 'PT. Jaya Selalu', 'Yogyakarta', '218/PB/DM/XII/2018', 'Pembatalan Pesanan Barang', '2018-11-14'],
+        [133, 'PT. Karya Usaha Mandiri', 'Surabaya', '82/PKK/DM/V/2016', 'Penandatanganan Kontrak Kerja', '2016-05-16'],
+        [134, 'PT. Kencana Mas', 'Jakarta Barat', '96/PB/DM/V/2016', 'Pemesanan Barang', '2016-05-24'],
+        [135, 'PT. Kreasi Jaya', 'Bandung', '15/PB/DM/II/2016', 'Penawaran Barang', '2016-02-04'],
+        [136, 'PT. M2C', 'Malang Timur', '121/KPP/DM/VII/2016', 'Konfirmasi Pesan Peralatan', '2016-07-01'],
+        [137, 'PT. M2C', 'Malang', '122/PB/DM/VII/2016', 'Penawaran Barang', '2016-07-04'],
+        [138, 'PT. M2C', 'Malang Timur', '123/UD/DM/VII/2016', 'Undangan', '2016-07-05'],
+        [139, 'PT. M2C', 'Malang Timur', '124/PB/DM/VII/2016', 'Pemesanan Barang', '2016-07-05'],
+        [140, 'PT. M2C', 'Malang Timur', '125/PP/DM/VII/2016', 'Permintaan Penawaran Perlengkapan Kantor', '2016-07-06'],
+        [141, 'PT. M2C', 'Malang Timur', '126/USS/DM/VII/2016', 'Ucapan Selamat & Sukses', '2016-07-08'],
+        [142, 'PT. M2C', 'Malang Timur', '127/PB/DM/VII/2016', 'Pengiriman Barang', '2016-07-11'],
+        [143, 'PT. M2C', 'Malang Timur', '128/PP/DM/VII/2016', 'Pengaduan Kesalahan Pengiriman Mesin', '2016-07-12'],
+        [144, 'PT. M2C', 'Malang Timur', '129/PB/DM/VII/2016', 'Pesanan Barang', '2016-07-13'],
+        [145, 'PT. M2C', 'Malang Timur', '130/PB/DM/VII/2016', 'Penawaran Barang', '2016-07-14'],
+        [146, 'PT. M2C', 'Malang Timur', '131/PB/DM/VII/2016', 'Pemesanan Barang', '2016-07-15'],
+        [147, 'PT. M2C', 'Malang Timur', '132/PB/DM/VII/2016', 'Penawaran Barang', '2016-07-17'],
+        [148, 'PT. M2C', 'Malang Timur', '133/LL/DM/VII/2016', 'Kenaikan Produk', '2016-07-18'],
+        [149, 'PT. M2C', 'Malang Timur', '134/PB/DM/VII/2016', 'Pesanan Barang', '2016-07-18'],
+        [150, 'PT. M2C', 'Malang Timur', '135/CPB/DM/VII/2016', 'Claim Pemesanan Barang', '2016-07-20'],
+        [151, 'PT. M2C', 'Malang Timur', '136/PB/DM/VII/2016', 'Pemesanan Barang', '2016-07-22'],
+        [152, 'PT. M2C', 'Malang Timur', '137/PB/DM/VII/2016', 'Penawaran Barang', '2016-07-22'],
+        [153, 'PT. M2C', 'Malang Timur', '138/PB/DM/VII/2016', 'Pesanan Barang', '2016-07-25'],
+        [154, 'PT. M2C', 'Malang Timur', '139/PB/DM/VII/2016', 'Pemberitahuan Pengiriman Barang', '2016-07-27'],
+        [155, 'PT. M2C', 'Malang Timur', '140/PB/DM/VII/2016', 'Pesanan Barang', '2016-07-29'],
+        [156, 'PT. Maju Jaya', 'Malang', '55/PB/DM/IV/2016', 'Pemesanan Barang', '2016-04-07'],
+        [157, 'PT. Mandiri Jati', 'Malang', '159/02/DM/II/2018', 'Klaim Kesalahan Pengiriman Barang', '2018-02-13'],
+        [158, 'PT. Mandiri Jaya', 'Yogyakarta', '156/02/DM/II/2018', 'Undangan Rapat', '2018-02-10'],
+        [159, 'PT. Mebel Utama', 'Surabaya', '27/PB/DM/II/2016', 'Penawaran Barang', '2016-02-22'],
+        [160, 'PT. Mega Pratama Raya', 'Surabaya', '75/LL/DM/V/2016', 'Kenaikan Produk', '2016-05-12'],
+        [161, 'PT. Mitra Jaya', 'Manggarin', '154/02/DM/II/2018', 'Penawaran Furniture', '2018-02-08'],
+        [162, 'PT. Nambie', 'Bandung', '46/PB/DM/III/2016', 'Penawaran Barang', '2016-03-22'],
+        [163, 'PT. Nusantara Jaya', 'Bandung', '226/PB/DM/IV/2018', 'Penolakan Pesanan', '2018-04-10'],
+        [164, 'PT. Prima Jaya', 'Medan', '90/KPP/DM/V/2016', 'Konfirmasi Pesan Peralatan', '2016-05-19'],
+        [165, 'PT. Pulung Jaya', 'Surabaya', '34/PB/DM/III/2016', 'Penawaran Kursi dan Meja', '2016-03-08'],
+        [166, 'PT. Pusat Eskpor', 'Jakarta', '163/02/DM/II/2018', 'Permohonan Penangguhan Pembayaran Bulan Februari', '2018-03-02'],
+        [167, 'PT. Raya Abadi', 'Jakarta', '21/PB/DM/II/2016', 'Balasan Pesanan', '2016-02-15'],
+        [168, 'PT. Rejeki Makmur', 'Malang', '36/PB/DM/III/2016', 'Penawaran Barang', '2016-03-10'],
+        [169, 'PT. Saga Sukses Makmur', 'Surabaya', '228/PB/DM/VI/2018', 'Permintaan Penawaran Produk', '2018-06-06'],
+        [170, 'PT. Segara Indah', 'Bali', '70/PP/DM/IV/2016', 'Penyelesaian Pengaduan', '2016-04-29'],
+        [171, 'PT. Selalu Jaya', 'Malang', '164/02/DM/II/2018', 'Konfirmasi Pesanan Furniture', '2018-02-18'],
+        [172, 'PT. Semakuk Sumber', 'Malang', '30/PB/DM/II/2016', 'Perkenalan', '2016-02-24'],
+        [173, 'PT. Sentosa Jaya', 'Sukabumi', '217/PB/DM/X/2018', 'Konfirmasi Pesanan', '2018-10-11'],
+        [174, 'PT. Sinar Hastuti', 'Jakarta', '216/PB/DM/IV/2018', 'Klaim', '2018-04-17'],
+        [175, 'PT. Sinar Hastuti', 'Jakarta', '305/PB/DM/IV/2018', 'Pesanan', '2018-04-20'],
+        [176, 'PT. Sinta Mebel', 'Mojokerto', '22/PB/DM/II/2016', 'Perkenalan', '2016-02-16'],
+        [177, 'PT. Top Fun', 'Semarang', '32/PB/DM/III/2016', 'Pengiriman Barang', '2016-03-04'],
+        [178, 'PT. Tralala Gemilang', 'Bali', '67/PB/DM/IV/2016', 'Pengiriman Barang', '2016-04-25'],
+        [179, 'PT. Tri Maju Jaya', 'Malang', '41/PB/DM/III/2016', 'Pengiriman Barang', '2016-03-15'],
+        [180, 'PT. Walie Andhalas', 'Malang', '40/PB/DM/III/2016', 'Penolakan Barang', '2016-03-15'],
+        [181, 'PT. Wira Bhumi Sejati', 'Surabaya', '18/PB/DM/II/2016', 'Penawaran Barang', '2016-02-09'],
+        [182, 'PT. Wira Karya Sehati', 'Surabaya', '84/USS/DM/V/2016', 'Ucapan Selamat & Sukses', '2016-05-17'],
+        [183, 'PT. Wira Karya Sejati', 'Surabaya', '72/PB/DM/V/2016', 'Pemesanan Barang', '2016-05-10'],
+        [184, 'PT. Wira Karya Sejati', 'Surabaya', '78/PB/DM/V/2016', 'Penawaran Barang', '2016-05-12'],
+        [185, 'PT. Wira Karya Sejati', 'Surabaya', '83/PB/DM/V/2016', 'Pengiriman Barang', '2016-05-16'],
+        [186, 'PT. Wira Karya Sejati', 'Surabaya', '85/PP/DM/V/2016', 'Permintaan Penawaran Mesin-mesin Kantor', '2016-05-17'],
+        [187, 'PT. Wira Karya Sejati', 'Surabaya', '86/DM/V/2016', 'Pemesanan Barang', '2016-05-17'],
+        [188, 'PT. Wira Karya Sejati', 'Surabaya', '87/UD/DM/V/2016', 'Undangan', '2016-05-18'],
+        [189, 'PT. Wira Karya Sejati', 'Surabaya', '88/PKK/DM/V/2016', 'Penandatanganan Kontrak Kerja', '2016-05-18'],
+        [190, 'PT. Wonorangi', 'Malang', '160/02/DM/II/2018', 'Pengiriman Barang', '2018-02-14'],
+        [191, 'Purnama Indah Hotel', 'Batu', '181/PB/DM/X/2016', 'Penawaran Furniture', '2016-10-04'],
+        [192, 'Purnama Indah Hotel', 'Batu', '182/PB/DM/X/2016', 'Penawaran Barang', '2016-10-05'],
+        [193, 'Purnama Indah Hotel', 'Batu', '183/PP/DM/X/2016', 'Perkenalan Produk', '2016-10-06'],
+        [194, 'Purnama Indah Hotel', 'Batu', '184/PB/DM/X/2016', 'Perkenalan Produk', '2016-10-06'],
+        [195, 'Purnama Indah Hotel', 'Batu', '185/PB/DM/X/2016', 'Penawaran Produk', '2016-10-10'],
+        [196, 'Purnama Indah Hotel', 'Batu', '186/PB/DM/X/2016', 'Penawaran Barang', '2016-10-12'],
+        [197, 'Purnama Indah Hotel', 'Batu', '187/PB/DM/X/2016', 'Penawaran Barang', '2016-10-14'],
+        [198, 'Purnama Indah Hotel', 'Batu', '188/PB/DM/X/2016', 'Penawaran Furniture', '2016-10-17'],
+        [199, 'Purnama Indah Hotel', 'Batu', '189/PB/DM/X/2016', 'Pengiriman Barang', '2016-10-18'],
+        [200, 'Purnama Indah Hotel', 'Batu', '190/PB/DM/X/2016', 'Penawaran Barang', '2016-10-18'],
+        [201, 'Purnama Indah Hotel', 'Batu', '191/BP/DM/X/2016', 'Balasan Pesanan', '2016-10-19'],
+        [202, 'Purnama Indah Hotel', 'Batu', '192/PB/DM/X/2016', 'Perkenalan', '2016-10-20'],
+        [203, 'Purnama Indah Hotel', 'Batu', '193/PB/DM/X/2016', 'Penawaran Barang Furniture', '2016-10-21'],
+        [204, 'Purnama Indah Hotel', 'Batu', '194/PKS/DM/X/2016', 'Penawaran Kerja Sama', '2016-10-23'],
+        [205, 'Purnama Indah Hotel', 'Batu', '195/PB/DM/X/2016', 'Penawaran Barang', '2016-10-24'],
+        [206, 'Purnama Indah Hotel', 'Batu', '196/PB/DM/X/2016', 'Penawaran Barang', '2016-10-24'],
+        [207, 'Purnama Indah Hotel', 'Batu', '197/PP/DM/X/2016', 'Surat Perkenalan dan Penawaran', '2016-10-26'],
+        [208, 'Purnama Indah Hotel', 'Batu', '198/PB/DM/X/2016', 'Penawaran Barang', '2016-10-27'],
+        [209, 'Purnama Indah Hotel', 'Batu', '199/PB/DM/X/2016', 'Penawaran Barang', '2016-10-28'],
+        [210, 'Purnama Indah Hotel', 'Batu', '200/PP/DM/X/2016', 'Penawaran Produk', '2016-10-31'],
+        [211, 'Purnama Indah Hotel', 'Batu', '200/PB/DM/X/2018', 'Pemesanan Mesin Pengamplas', '2018-10-29'],
+        [212, 'Purnama Indah Hotel', 'Batu', '201/PB/DM/X/2018', 'Balasan Pengiriman Kayu', '2018-10-30'],
+        [213, 'Purnama Indah Hotel', 'Batu', '202/PB/DM/X/2018', 'Pengiriman Gergaji', '2018-10-31'],
+        [214, 'Purnama Indah Hotel', 'Batu', '203/PB/DM/XI/2018', 'Balasan Pesanan Mesin Penghalus Kayu', '2018-11-01'],
+        [215, 'Purnama Indah Hotel', 'Batu', '204/PB/DM/XI/2018', 'Permintaan Brosur', '2018-11-02'],
+        [216, 'Purnama Indah Hotel', 'Batu', '205/PB/DM/XI/2018', 'Pemesanan Camilan dan Minuman', '2018-11-03'],
+        [217, 'Purnama Indah Hotel', 'Batu', '206/PB/DM/XI/2018', 'Balasan Permintaan Peralatan Mebel', '2018-11-04'],
+        [218, 'Purnama Indah Hotel', 'Batu', '207/PB/DM/XI/2018', 'Penawaran Barang Diskon Catalog', '2018-11-05'],
+        [219, 'Purnama Indah Hotel', 'Batu', '208/PB/DM/XI/2018', 'Penawaran Barang Diskon', '2018-11-06'],
+        [220, 'Purnama Indah Hotel', 'Batu', '209/PB/DM/XI/2018', 'Pesanan Barang Elektronik', '2018-11-07'],
+        [221, 'Purnama Indah Hotel', 'Batu', '210/PB/DM/XI/2018', 'Pengaduan Kerusakan Barang', '2018-11-08'],
+        [222, 'Purnama Indah Hotel', 'Batu', '211/PB/DM/XI/2018', 'Penawaran Produk Komputer', '2018-11-09'],
+        [223, 'Purnama Indah Hotel', 'Batu', '212/PB/DM/XI/2018', 'Penolakan Pemesanan Barang', '2018-11-10'],
+        [224, 'Resto Cak Ashari', 'Malang', '43/PB/DM/III/2016', 'Pengiriman Barang', '2016-03-16'],
+        [225, 'Rumah Makan Kartini', 'Malang', '08/UD/DM/I/2016', 'Undangan', '2016-01-20'],
+        [226, 'Sarana Lengkap Travel Agent', 'Surabaya', '81/SK/DM/V/2016', 'Sewa Kendaraan', '2016-05-16'],
+        [227, 'Sedap Nusantara Restu', 'Banyumas', '225/PB/DM/XI/2018', 'Pengiriman Almari', '2018-11-01'],
+        [228, 'Toko Barata', 'Malang', '45/PF/DM/III/2016', 'Penagihan Faktur No. 51/II/2016', '2016-03-21'],
+        [229, 'Toko Budi Santoso', 'Jakarta', '153/02/DM/II/2018', 'Penawaran Kerjasama', '2018-02-07'],
+        [230, 'Toko Cahaya', 'Surabaya', '62/PK/DM/IV/2016', 'Penyelesaian Klaim', '2016-04-14'],
+        [231, 'Toko Maju Furniture', 'Batu', '203/02/DM/III/2018', 'Penolakan Barang', '2018-03-10'],
+        [232, 'Toko Maju Mundur', 'Malang', '205/02/DM/III/2018', 'Penawaran Barang', '2018-03-12'],
+        [233, 'Toko Makmur Furniture', 'Malang', '47/PB/DM/III/2016', 'Penawaran Barang', '2016-03-22'],
+        [234, 'Toko Makmur Furniture', 'Malang', '48/PB/DM/III/2016', 'Pengiriman Barang', '2016-03-24'],
+        [235, 'Toko Maubel Sejahtera', 'Medan', '23/PB/DM/II/2016', 'Penawaran Barang', '2016-02-17'],
+        [236, 'Toko Mebel Alam', 'Malang', '07/UD/DM/I/2016', 'Undangan', '2016-01-18'],
+        [237, 'Toko Samudra Furniturmart', 'Malang', '49/PB/DM/III/2016', 'Penolakan Barang', '2016-03-25'],
+        [238, 'Toko Saudara Baru', 'Banda Aceh', '14/PB/DM/II/2016', 'Perkenalan Barang', '2016-02-04'],
+        [239, 'Toko Saudara Baru', 'Banda Aceh', '66/PP/DM/IV/2016', 'Perkenalan Produk', '2016-04-22'],
+        [240, 'Toko Smart Furniturmart', 'Malang', '39/PB/DM/III/2016', 'Penolakan Barang', '2016-03-14'],
+        [241, 'Toko Uniq Furniture', 'Surakarta', '28/PB/DM/II/2016', 'Penawaran Barang', '2016-02-23'],
+        [242, 'Toko Uniq Furniture', 'Malang', '37/PB/DM/III/2016', 'Penawaran Barang', '2016-03-10'],
+        [243, 'Toko Uniq Furniture', 'Malang', '38/PB/DM/III/2016', 'Pengiriman Barang', '2016-03-11'],
+        [244, 'Toko Uniq Furniture', 'Surakarta', '64/PB/DM/IV/2016', 'Penawaran Barang', '2016-04-18'],
+        [245, 'Toko Uniq Furniture', 'MALANG', '204/02/DM/III/2018', 'Pengiriman Barang', '2018-03-11'],
+        [246, 'UAP Co Working Space', 'Malang', '207/02/DM/III/2018', 'Konfirmasi Pesanan Furniture', '2018-03-14'],
+        [247, 'UD. Purnama Indah', 'Malang', '04/UD/DM/I/2016', 'Undangan', '2016-01-11'],
+        [248, 'UD. Sukses Makmur', 'Jember', '29/PB/DM/II/2016', 'Penawaran Barang', '2016-02-23'],
+        [249, 'Yayasan Pendidikan Warga', 'Surakarta', '26/PB/DM/II/2016', 'Penawaran Barang', '2016-02-22']
+      ];
+
+      function buildInitialSuratKeluar() {
+        return RAW_249_SURAT_KELUAR.map(([no, namaPT, wilayah, nomorSurat, perihal, tanggalSurat], idx) => {
+          const year = Number(String(tanggalSurat).slice(0, 4)) || 2016;
+          let status = 'Aktif';
+          let aktifTahun = 2;
+          let inaktifTahun = 3;
+          let keterangan = 'JRA Aktif • Dinilai Kembali setelah masa inaktif';
+
+          if (idx % 23 === 0) {
+            status = 'Siap Musnah';
+            aktifTahun = 1;
+            inaktifTahun = 2;
+            keterangan = 'JRA Siap Musnah • Masa retensi telah jatuh tempo';
+          } else if (idx % 4 === 0) {
+            status = 'Inaktif';
+            aktifTahun = 2;
+            inaktifTahun = 3;
+            keterangan = 'JRA Inaktif • Disimpan pada rak arsip inaktif';
+          }
+
+          return {
+            id: 'SK-' + String(no).padStart(3, '0'),
+            no,
+            namaPT,
+            wilayah,
+            nomorSurat,
+            perihal,
+            tanggalSurat,
+            tahun: year,
+            statusWorkflow: 'Terarsip',
+            catatanKoreksi: '',
+            signedBy: '',
+            signedAt: '',
+            signatureDataUrl: null,
+            bodyHtml: `<p>Kepada Yth. <strong>${escapeHtml(namaPT)}</strong></p><p>di <strong>${escapeHtml(wilayah)}</strong></p><br/><p>Dengan hormat,</p><p>Bersama surat dari <strong>CV. Devanirata Mebel</strong> nomor <strong>${escapeHtml(nomorSurat)}</strong> tertanggal <strong>${escapeHtml(formatIndonesianDate(tanggalSurat))}</strong>, kami menyampaikan <strong>${escapeHtml(perihal)}</strong> sesuai katalog dan ketentuan yang berlaku.</p><p>Demikian surat ini kami sampaikan. Atas perhatian dan kerja sama yang baik, kami ucapkan terima kasih.</p><br/><p>Hormat kami,</p><p><strong>CV. Devanirata Mebel</strong></p>`,
+            fileName: `${nomorSurat.replace(/\//g, '_')}.pdf`,
+            fileSize: `${280 + ((no * 11) % 320)} KB`,
+            fileDataUrl: null,
+            retensi: {
+              aktifTahun,
+              inaktifTahun,
+              status,
+              keterangan
+            }
+          };
+        });
+      }
+
+      function buildInitialNotifications() {
+        const nowStr = '10-12-2026 / 13:47';
+        return [
+          {
+            id: 'N-1',
+            title: 'Database 249 Surat Keluar Aktif',
+            message: 'Seluruh 249 arsip surat keluar CV. Devanirata Mebel (No. 1 s.d. No. 249) telah dimuat sesuai Excel.',
+            type: 'surat',
+            retentionTag: 'Aktif',
+            roles: ['pimpinan', 'sekretaris', 'arsiparis', 'unit'],
+            time: nowStr,
+            read: false
+          },
+          {
+            id: 'N-2',
+            title: 'Surat Masuk Baru: 032/PKK/RK/III/2021',
+            message: 'Surat masuk perihal "Pesanan" (4 Maret 2021) tersedia pada menu Surat Masuk.',
+            type: 'surat',
+            retentionTag: 'Aktif',
+            roles: ['pimpinan', 'sekretaris', 'arsiparis', 'unit'],
+            time: nowStr,
+            read: false
+          },
+          {
+            id: 'N-3',
+            title: 'Peringatan Retensi: Siap Musnah',
+            message: 'Surat masuk 046/RKI/IV/2021 (Penyelesaian Klaim) berstatus Siap Musnah sesuai JRA.',
+            type: 'retensi',
+            retentionTag: 'Siap Musnah',
+            roles: ['pimpinan', 'sekretaris', 'arsiparis', 'unit'],
+            time: nowStr,
+            read: false
+          },
+          {
+            id: 'N-4',
+            title: 'Peringatan Retensi: Inaktif',
+            message: 'Surat masuk 033/PKK/RK/III/2021 (Klaim) berstatus Inaktif pada jadwal retensi.',
+            type: 'retensi',
+            retentionTag: 'Inaktif',
+            roles: ['pimpinan', 'sekretaris', 'arsiparis', 'unit'],
+            time: nowStr,
+            read: false
+          }
+        ];
+      }
+
+      // -----------------------------------------------------------------------
+      // 2. STATE MANAGEMENT & LOCALSTORAGE PERSISTENCE
+      // -----------------------------------------------------------------------
+      let appState = {
+        currentUser: null,
+        activeMenu: 'Dashboard',
+        suratMasuk: buildInitialSuratMasuk(),
+        suratKeluar: buildInitialSuratKeluar(),
+        notifications: buildInitialNotifications(),
+        savedSignatureUrl: null,
+        signedDocIds: [],
+        suratMasukDetailTab: 'Surat Masuk',
+        selectedSuratMasukId: 'SM-001',
+        skSearch: '',
+        skWilayah: 'ALL',
+        skTahun: 'ALL',
+        skShowAll: true,
+        skPage: 1,
+        retensiFilter: 'ALL',
+        retensiShowAll: true
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.suratMasuk) && Array.isArray(parsed.suratKeluar)) {
+            appState = {
+              ...appState,
+              ...parsed,
+              suratMasuk: parsed.suratMasuk.length ? parsed.suratMasuk : buildInitialSuratMasuk(),
+              suratKeluar: parsed.suratKeluar.length === 249 && parsed.suratKeluar[1] && parsed.suratKeluar[1].namaPT === 'CV. Agen Tourist Service'
+                ? parsed.suratKeluar
+                : buildInitialSuratKeluar(),
+              notifications: Array.isArray(parsed.notifications) ? parsed.notifications : buildInitialNotifications()
+            };
+          }
+        } catch (err) {
+          console.error('Gagal memuat state dari localStorage:', err);
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        } catch (err) {
+          console.warn('localStorage penuh atau tidak tersedia:', err);
+        }
+      }
+
+      function resetToOriginalExcelData() {
+        const freshKeluar = buildInitialSuratKeluar();
+        const freshMasuk = buildInitialSuratMasuk();
+        appState.suratKeluar = freshKeluar;
+        appState.suratMasuk = freshMasuk;
+        appState.selectedSuratMasukId = freshMasuk[0].id;
+        appState.suratMasukDetailTab = 'Surat Masuk';
+        appState.skSearch = '';
+        appState.skWilayah = 'ALL';
+        appState.skTahun = 'ALL';
+        appState.skShowAll = true;
+        appState.skPage = 1;
+        appState.signedDocIds = [];
+        saveState();
+
+        pushNotification({
+          title: 'Reset Data ke Excel Asli (249 Arsip)',
+          message: 'Database surat keluar dikembalikan ke 249 baris asli CV. Devanirata Mebel & 5 surat masuk awal.',
+          type: 'retensi',
+          retentionTag: 'Aktif'
+        });
+
+        renderCurrentView();
+        showToast('Data berhasil direset ke 249 arsip Excel asli CV. Devanirata Mebel!', 'success');
+      }
+
+      function pushNotification({ title, message, type = 'surat', retentionTag = 'Aktif', roles = ['pimpinan', 'sekretaris', 'arsiparis', 'unit'] }) {
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        const timeStr = `${pad(now.getDate())}-${pad(now.getMonth() + 1)}-${now.getFullYear()} / ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+        appState.notifications.unshift({
+          id: 'N-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          title,
+          message,
+          type,
+          retentionTag,
+          roles,
+          time: timeStr,
+          read: false
+        });
+        saveState();
+        renderNotifications();
+      }
+
+      // -----------------------------------------------------------------------
+      // 3. UI HELPERS
+      // -----------------------------------------------------------------------
+      function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(message, variant = 'success') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const colors = {
+          success: 'bg-emerald-900 text-emerald-50 border-emerald-500/40',
+          warning: 'bg-amber-900 text-amber-50 border-amber-400/40',
+          error: 'bg-rose-900 text-rose-50 border-rose-400/40',
+          info: 'bg-slate-900 text-slate-50 border-slate-600/40'
+        };
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-medium flex items-center justify-between gap-3 transition-all ${colors[variant] || colors.info}`;
+        toast.innerHTML = `
+          <span>${escapeHtml(message)}</span>
+          <button type="button" class="text-white/70 hover:text-white font-bold text-base leading-none cursor-pointer">×</button>
+        `;
+        toast.querySelector('button').addEventListener('click', () => toast.remove());
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(-6px)';
+          setTimeout(() => toast.remove(), 220);
+        }, 3800);
+      }
+
+      function showConfirm(title, message, onConfirm) {
+        const modal = document.getElementById('confirm-modal');
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        const okBtn = document.getElementById('confirm-ok-btn');
+        const cancelBtn = document.getElementById('confirm-cancel-btn');
+
+        const cleanup = () => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          okBtn.replaceWith(okBtn.cloneNode(true));
+          cancelBtn.replaceWith(cancelBtn.cloneNode(true));
+        };
+
+        document.getElementById('confirm-cancel-btn').addEventListener('click', cleanup);
+        document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+          cleanup();
+          if (typeof onConfirm === 'function') onConfirm();
+        });
+      }
+
+      function openDetailModal(title, htmlContent) {
+        const modal = document.getElementById('detail-modal');
+        document.getElementById('detail-modal-title').textContent = title;
+        document.getElementById('detail-modal-body').innerHTML = htmlContent;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeDetailModal() {
+        const modal = document.getElementById('detail-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      document.getElementById('detail-modal-close').addEventListener('click', closeDetailModal);
+      document.getElementById('detail-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'detail-modal') closeDetailModal();
+      });
+
+      function retentionBadge(status) {
+        if (status === 'Aktif') {
+          return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>Aktif</span>`;
+        }
+        if (status === 'Inaktif') {
+          return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Inaktif</span>`;
+        }
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-200"><span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span>Siap Musnah</span>`;
+      }
+
+      function formatIndonesianDate(isoDateStr) {
+        if (!isoDateStr) return '-';
+        const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+        const parts = String(isoDateStr).split('-');
+        if (parts.length !== 3) return isoDateStr;
+        const y = Number(parts[0]);
+        const m = Number(parts[1]) - 1;
+        const d = Number(parts[2]);
+        if (isNaN(y) || isNaN(m) || isNaN(d) || !months[m]) return isoDateStr;
+        return `${d} ${months[m]} ${y}`;
+      }
+
+      // -----------------------------------------------------------------------
+      // 4. AUTHENTICATION, ROLE SWITCHING & NOTIFICATIONS
+      // -----------------------------------------------------------------------
+      const loginView = document.getElementById('login-view');
+      const appShell = document.getElementById('app-shell');
+      const loginForm = document.getElementById('login-form');
+      const loginError = document.getElementById('login-error');
+
+      document.getElementById('toggle-demo-info').addEventListener('click', () => {
+        document.getElementById('demo-info-box').classList.toggle('hidden');
+      });
+
+      loginForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const u = document.getElementById('login-username').value.trim().toLowerCase();
+        const p = document.getElementById('login-password').value.trim();
+
+        const matchedAccount = Object.values(ACCOUNTS).find(
+          (acc) => acc.username.toLowerCase() === u && acc.password === p
+        );
+
+        if (!matchedAccount) {
+          loginError.textContent = 'Username atau password tidak sesuai. Silakan periksa kembali.';
+          loginError.classList.remove('hidden');
+          return;
+        }
+
+        loginError.classList.add('hidden');
+        loginAsRole(matchedAccount.role);
+        showToast(`Selamat datang, ${matchedAccount.name} (${matchedAccount.roleTitle})`, 'success');
+      });
+
+      function loginAsRole(roleKey) {
+        const account = ACCOUNTS[roleKey];
+        if (!account) return;
+        appState.currentUser = roleKey;
+        if (!account.menus.includes(appState.activeMenu)) {
+          appState.activeMenu = 'Dashboard';
+        }
+        saveState();
+
+        loginView.classList.add('hidden');
+        appShell.classList.remove('hidden');
+
+        document.getElementById('quick-role-select').value = roleKey;
+        document.getElementById('user-avatar').textContent = account.avatar;
+        document.getElementById('user-display-name').textContent = account.name;
+        document.getElementById('user-role-badge').textContent = account.roleTitle;
+
+        renderSidebar();
+        renderNotifications();
+        renderCurrentView();
+      }
+
+      function logout() {
+        appState.currentUser = null;
+        saveState();
+        document.getElementById('login-username').value = '';
+        document.getElementById('login-password').value = '';
+        loginError.classList.add('hidden');
+        appShell.classList.add('hidden');
+        loginView.classList.remove('hidden');
+      }
+
+      document.getElementById('logout-btn').addEventListener('click', logout);
+      document.getElementById('header-logo-btn').addEventListener('click', () => {
+        appState.activeMenu = 'Dashboard';
+        saveState();
+        renderSidebar();
+        renderCurrentView();
+      });
+
+      document.getElementById('quick-role-select').addEventListener('change', (e) => {
+        const nextRole = e.target.value;
+        loginAsRole(nextRole);
+        showToast(`Peran dialihkan ke: ${ACCOUNTS[nextRole].roleTitle}`, 'info');
+      });
+
+      const sidebar = document.getElementById('sidebar');
+      const sidebarBackdrop = document.getElementById('sidebar-backdrop');
+      function openMobileSidebar() {
+        sidebar.classList.remove('-translate-x-full');
+        sidebarBackdrop.classList.remove('hidden');
+      }
+      function closeMobileSidebar() {
+        sidebar.classList.add('-translate-x-full');
+        sidebarBackdrop.classList.add('hidden');
+      }
+      document.getElementById('mobile-menu-btn').addEventListener('click', openMobileSidebar);
+      sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+
+      const notifBellBtn = document.getElementById('notif-bell-btn');
+      const notifDropdown = document.getElementById('notif-dropdown');
+
+      notifBellBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        notifDropdown.classList.toggle('hidden');
+      });
+      document.addEventListener('click', (e) => {
+        if (!notifDropdown.contains(e.target) && !notifBellBtn.contains(e.target)) {
+          notifDropdown.classList.add('hidden');
+        }
+      });
+
+      function getRoleNotifications() {
+        const role = appState.currentUser;
+        if (!role) return [];
+        return appState.notifications.filter((n) => !n.roles || n.roles.includes(role));
+      }
+
+      function renderNotifications() {
+        const listEl = document.getElementById('notif-list');
+        const badgeEl = document.getElementById('notif-badge');
+        const roleNotifs = getRoleNotifications();
+        const unreadCount = roleNotifs.filter((n) => !n.read).length;
+
+        if (unreadCount > 0) {
+          badgeEl.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
+          badgeEl.classList.remove('hidden');
+        } else {
+          badgeEl.classList.add('hidden');
+        }
+
+        if (!roleNotifs.length) {
+          listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-500">Belum ada notifikasi surat maupun masa retensi.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = roleNotifs.slice(0, 25).map((n) => {
+          const dotColor = n.retentionTag === 'Siap Musnah'
+            ? 'bg-rose-500'
+            : n.retentionTag === 'Inaktif'
+            ? 'bg-amber-500'
+            : 'bg-emerald-500';
+          return `
+            <div data-notif-id="${escapeHtml(n.id)}" class="notif-item p-3.5 hover:bg-slate-50 transition cursor-pointer ${n.read ? 'opacity-70 bg-white' : 'bg-emerald-50/35'}">
+              <div class="flex items-start gap-2.5">
+                <span class="w-2.5 h-2.5 rounded-full ${dotColor} mt-1 shrink-0"></span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(n.title)}</p>
+                    ${!n.read ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 shrink-0">Baru</span>' : ''}
+                  </div>
+                  <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">${escapeHtml(n.message)}</p>
+                  <div class="flex items-center justify-between mt-1.5 text-[10px] text-slate-400">
+                    <span>${escapeHtml(n.time)}</span>
+                    <span class="font-semibold text-slate-500">${escapeHtml(n.retentionTag || 'Info')}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('.notif-item').forEach((el) => {
+          el.addEventListener('click', () => {
+            const id = el.getAttribute('data-notif-id');
+            const target = appState.notifications.find((item) => item.id === id);
+            if (target) {
+              target.read = true;
+              saveState();
+              renderNotifications();
+            }
+          });
+        });
+      }
+
+      document.getElementById('mark-all-read-btn').addEventListener('click', () => {
+        const role = appState.currentUser;
+        appState.notifications.forEach((n) => {
+          if (!n.roles || n.roles.includes(role)) n.read = true;
+        });
+        saveState();
+        renderNotifications();
+        showToast('Semua notifikasi ditandai telah dibaca.', 'info');
+      });
+
+      document.getElementById('clear-notifs-btn').addEventListener('click', () => {
+        const role = appState.currentUser;
+        appState.notifications = appState.notifications.filter((n) => n.roles && !n.roles.includes(role));
+        saveState();
+        renderNotifications();
+        showToast('Notifikasi dibersihkan.', 'info');
+      });
+
+      // -----------------------------------------------------------------------
+      // 5. SIDEBAR & MENU ROUTER
+      // -----------------------------------------------------------------------
+      function menuIconSvg(menuName) {
+        const icons = {
+          'Dashboard': '<path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>',
+          'Klasifikasi Arsip': '<path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>',
+          'Surat Masuk': '<path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>',
+          'Database Surat Keluar': '<path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/>',
+          'Buat Surat Keluar': '<path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>',
+          'Koreksi Surat Keluar': '<path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>',
+          'TTD Surat Keluar': '<path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>',
+          'Retensi Surat Masuk': '<path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>',
+          'Retensi Surat Keluar': '<path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>',
+          'Daftar Retensi': '<path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>'
+        };
+        return `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">${icons[menuName] || icons['Dashboard']}</svg>`;
+      }
+
+      function renderSidebar() {
+        const role = appState.currentUser;
+        if (!role) return;
+        const account = ACCOUNTS[role];
+        const menuContainer = document.getElementById('sidebar-menu');
+
+        menuContainer.innerHTML = account.menus.map((menu) => {
+          const isActive = appState.activeMenu === menu;
+          return `
+            <button
+              type="button"
+              data-menu="${escapeHtml(menu)}"
+              class="sidebar-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
+                isActive
+                  ? 'bg-emerald-400 text-slate-950 shadow-[0_4px_16px_rgba(34,227,156,0.25)]'
+                  : 'text-slate-300 hover:bg-[#122e2b] hover:text-white'
+              }"
+            >
+              ${menuIconSvg(menu)}
+              <span class="truncate">${escapeHtml(menu)}</span>
+            </button>
+          `;
+        }).join('');
+
+        menuContainer.querySelectorAll('.sidebar-nav-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            appState.activeMenu = btn.getAttribute('data-menu');
+            saveState();
+            renderSidebar();
+            renderCurrentView();
+            closeMobileSidebar();
+          });
+        });
+      }
+
+      function navigateToMenu(menuName) {
+        const account = ACCOUNTS[appState.currentUser];
+        if (account && account.menus.includes(menuName)) {
+          appState.activeMenu = menuName;
+          saveState();
+          renderSidebar();
+          renderCurrentView();
+        }
+      }
+
+      function renderCurrentView() {
+        const main = document.getElementById('main-content');
+        const menu = appState.activeMenu;
+
+        switch (menu) {
+          case 'Dashboard':
+            main.innerHTML = renderDashboardView();
+            bindDashboardEvents();
+            break;
+          case 'Klasifikasi Arsip':
+            main.innerHTML = renderKlasifikasiView();
+            break;
+          case 'Surat Masuk':
+            main.innerHTML = renderSuratMasukView();
+            bindSuratMasukEvents();
+            break;
+          case 'Database Surat Keluar':
+            main.innerHTML = renderDatabaseSuratKeluarView();
+            bindDatabaseSuratKeluarEvents();
+            break;
+          case 'Buat Surat Keluar':
+            main.innerHTML = renderBuatSuratKeluarView();
+            bindBuatSuratKeluarEvents();
+            break;
+          case 'Koreksi Surat Keluar':
+            main.innerHTML = renderKoreksiSuratKeluarView();
+            bindKoreksiSuratKeluarEvents();
+            break;
+          case 'TTD Surat Keluar':
+            main.innerHTML = renderTtdSuratKeluarView();
+            bindTtdSuratKeluarEvents();
+            break;
+          case 'Retensi Surat Masuk':
+            main.innerHTML = renderRetensiEditorView('masuk');
+            bindRetensiEditorEvents('masuk');
+            break;
+          case 'Retensi Surat Keluar':
+            main.innerHTML = renderRetensiEditorView('keluar');
+            bindRetensiEditorEvents('keluar');
+            break;
+          case 'Daftar Retensi':
+            main.innerHTML = renderDaftarRetensiView();
+            bindDaftarRetensiEvents();
+            break;
+          default:
+            main.innerHTML = renderDashboardView();
+            bindDashboardEvents();
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // 6. VIEW: DASHBOARD
+      // -----------------------------------------------------------------------
+      function getAllRetentionItems() {
+        const masukItems = appState.suratMasuk.map((s) => ({
+          jenis: 'Surat Masuk',
+          id: s.id,
+          nomor: s.nomor,
+          pihak: s.pengirim,
+          perihal: s.perihal,
+          tanggal: s.tanggalSurat,
+          aktifTahun: s.retensi.aktifTahun,
+          inaktifTahun: s.retensi.inaktifTahun,
+          status: s.retensi.status,
+          keterangan: s.retensi.keterangan
+        }));
+
+        const keluarItems = appState.suratKeluar.map((s) => ({
+          jenis: 'Surat Keluar',
+          id: s.id,
+          nomor: s.nomorSurat,
+          pihak: s.namaPT,
+          perihal: s.perihal,
+          tanggal: s.tanggalSurat,
+          aktifTahun: s.retensi.aktifTahun,
+          inaktifTahun: s.retensi.inaktifTahun,
+          status: s.retensi.status,
+          keterangan: s.retensi.keterangan
+        }));
+
+        return [...masukItems, ...keluarItems];
+      }
+
+      function renderDashboardView() {
+        const acc = ACCOUNTS[appState.currentUser];
+        const allRet = getAllRetentionItems();
+        const aktifCount = allRet.filter((r) => r.status === 'Aktif').length;
+        const inaktifCount = allRet.filter((r) => r.status === 'Inaktif').length;
+        const siapMusnahCount = allRet.filter((r) => r.status === 'Siap Musnah').length;
+
+        return `
+          <div class="space-y-6">
+            <div class="bg-gradient-to-r from-[#091817] via-[#0e2624] to-[#11312e] text-white rounded-3xl p-6 sm:p-7 border border-emerald-500/20 shadow-lg flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+              <div>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-400/15 text-emerald-300 border border-emerald-400/30 mb-2">
+                  <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                  ${escapeHtml(acc.roleTitle)}
+                </span>
+                <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">Dashboard KEEPS — CV. Devanirata Mebel</h2>
+                <p class="text-xs sm:text-sm text-emerald-100/75 mt-1">Manajemen arsip surat masuk, 249 indeks surat keluar, tanda tangan digital, dan Jadwal Retensi Arsip (JRA).</p>
+              </div>
+              <div class="flex flex-wrap gap-2.5">
+                ${acc.menus.includes('Surat Masuk') ? `<button type="button" data-jump="Surat Masuk" class="dash-jump-btn px-4 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-xs sm:text-sm transition cursor-pointer">Surat Masuk</button>` : ''}
+                ${acc.menus.includes('Database Surat Keluar') ? `<button type="button" data-jump="Database Surat Keluar" class="dash-jump-btn px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold text-xs sm:text-sm border border-white/15 transition cursor-pointer">Database Keluar (${appState.suratKeluar.length})</button>` : ''}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+              <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Surat Masuk</p>
+                <p class="text-3xl font-extrabold text-slate-900 mt-1.5">${appState.suratMasuk.length}</p>
+                <p class="text-xs text-emerald-700 font-medium mt-2">5 surat masuk utama tahun 2021</p>
+              </div>
+              <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Arsip Surat Keluar</p>
+                <p class="text-3xl font-extrabold text-slate-900 mt-1.5">${appState.suratKeluar.length}</p>
+                <p class="text-xs text-slate-500 font-medium mt-2">Index Surat CV. Devanirata Mebel</p>
+              </div>
+              <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Aktif / Inaktif</p>
+                <p class="text-3xl font-extrabold text-slate-900 mt-1.5">${aktifCount} <span class="text-base font-semibold text-slate-400">/</span> <span class="text-amber-600">${inaktifCount}</span></p>
+                <p class="text-xs text-slate-500 font-medium mt-2">Status masa simpan JRA berjalan</p>
+              </div>
+              <div class="bg-white rounded-2xl p-5 border border-rose-200/80 shadow-xs">
+                <p class="text-xs font-bold uppercase tracking-wider text-rose-500">Siap Musnah (JRA)</p>
+                <p class="text-3xl font-extrabold text-rose-600 mt-1.5">${siapMusnahCount}</p>
+                <p class="text-xs text-rose-600/80 font-medium mt-2">Arsip mencapai batas retensi akhir</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
+                <div class="flex items-center justify-between mb-4">
+                  <h3 class="font-bold text-slate-900 text-base">Daftar Surat Masuk</h3>
+                  ${acc.menus.includes('Surat Masuk') ? `<button type="button" data-jump="Surat Masuk" class="dash-jump-btn text-xs font-bold text-emerald-700 hover:underline cursor-pointer">Buka Detail →</button>` : ''}
+                </div>
+                <div class="space-y-2.5">
+                  ${appState.suratMasuk.map((s) => `
+                    <div data-sm-open="${escapeHtml(s.id)}" class="dash-sm-item p-3 rounded-xl bg-slate-50 hover:bg-emerald-50/60 border border-slate-200/70 transition cursor-pointer flex items-center justify-between gap-3">
+                      <div class="min-w-0">
+                        <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(s.nomor)} — <span class="text-emerald-700">${escapeHtml(s.perihal)}</span></p>
+                        <p class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHtml(s.tanggalDisplay || formatIndonesianDate(s.tanggalSurat))} • ${escapeHtml(s.pengirim)}</p>
+                      </div>
+                      ${retentionBadge(s.retensi.status)}
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
+                <div class="flex items-center justify-between mb-4">
+                  <h3 class="font-bold text-slate-900 text-base">Cuplikan Database Surat Keluar (Urut Abjad)</h3>
+                  ${acc.menus.includes('Database Surat Keluar') ? `<button type="button" data-jump="Database Surat Keluar" class="dash-jump-btn text-xs font-bold text-emerald-700 hover:underline cursor-pointer">Lihat 249 Data →</button>` : ''}
+                </div>
+                <div class="space-y-2.5">
+                  ${appState.suratKeluar.slice(0, 5).map((k) => `
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-3">
+                      <div class="min-w-0">
+                        <p class="text-xs font-bold text-slate-900 truncate">#${escapeHtml(k.no)} • ${escapeHtml(k.namaPT)} (${escapeHtml(k.wilayah)})</p>
+                        <p class="text-[11px] text-slate-500 truncate mt-0.5 font-mono">${escapeHtml(k.nomorSurat)} • ${escapeHtml(k.tanggalSurat)}</p>
+                      </div>
+                      <span class="text-xs font-semibold text-emerald-700 shrink-0">${escapeHtml(k.perihal)}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function bindDashboardEvents() {
+        document.querySelectorAll('.dash-jump-btn').forEach((btn) => {
+          btn.addEventListener('click', () => navigateToMenu(btn.getAttribute('data-jump')));
+        });
+        document.querySelectorAll('.dash-sm-item').forEach((el) => {
+          el.addEventListener('click', () => {
+            appState.selectedSuratMasukId = el.getAttribute('data-sm-open');
+            appState.suratMasukDetailTab = 'Surat Masuk';
+            navigateToMenu('Surat Masuk');
+          });
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // 7. VIEW: KLASIFIKASI ARSIP
+      // -----------------------------------------------------------------------
+      function renderKlasifikasiView() {
+        return `
+          <div class="space-y-6">
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs">
+              <h2 class="text-xl font-extrabold text-slate-900">Klasifikasi Arsip CV. Devanirata Mebel</h2>
+              <p class="text-xs sm:text-sm text-slate-500 mt-1">Struktur kode klasifikasi, masa retensi aktif/inaktif, nasib akhir, dan lokasi penyimpanan arsip.</p>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-900 text-white text-xs uppercase tracking-wider">
+                      <th class="py-3.5 px-4">Kode</th>
+                      <th class="py-3.5 px-4">Klasifikasi / Jenis Arsip</th>
+                      <th class="py-3.5 px-4">Aktif</th>
+                      <th class="py-3.5 px-4">Inaktif</th>
+                      <th class="py-3.5 px-4">Nasib Akhir</th>
+                      <th class="py-3.5 px-4">Lokasi Simpan</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 text-xs sm:text-sm">
+                    ${KLASIFIKASI_ARSIP.map((k) => `
+                      <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3.5 px-4 font-mono font-bold text-emerald-700">${escapeHtml(k.kode)}</td>
+                        <td class="py-3.5 px-4 font-semibold text-slate-900">${escapeHtml(k.nama)}</td>
+                        <td class="py-3.5 px-4">${k.retensiAktif} Tahun</td>
+                        <td class="py-3.5 px-4">${k.retensiInaktif} Tahun</td>
+                        <td class="py-3.5 px-4 font-medium text-slate-700">${escapeHtml(k.nasibAkhir)}</td>
+                        <td class="py-3.5 px-4 text-slate-500">${escapeHtml(k.lokasi)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // -----------------------------------------------------------------------
+      // 8. VIEW: SURAT MASUK
+      // -----------------------------------------------------------------------
+      function renderSuratMasukView() {
+        const selected = appState.suratMasuk.find((s) => s.id === appState.selectedSuratMasukId) || appState.suratMasuk[0];
+        if (selected) appState.selectedSuratMasukId = selected.id;
+        const activeTab = appState.suratMasukDetailTab || 'Surat Masuk';
+
+        return `
+          <div class="space-y-6">
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div>
+                <h2 class="text-xl font-extrabold text-slate-900">Surat Masuk</h2>
+                <p class="text-xs sm:text-sm text-slate-500 mt-1">Kelola arsip surat masuk, unggah berkas lampiran, disposisi, dan tinjau detail surat.</p>
+              </div>
+              <button id="toggle-upload-sm-btn" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow transition cursor-pointer inline-flex items-center gap-2 self-start sm:self-auto">
+                <span>+ Unggah Surat Masuk</span>
+              </button>
+            </div>
+
+            <!-- Upload Surat Masuk Form -->
+            <div id="upload-sm-panel" class="hidden bg-white rounded-2xl p-5 sm:p-6 border-2 border-emerald-500/30 shadow-md">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-slate-900">Catat &amp; Unggah Surat Masuk Baru</h3>
+                <button id="close-upload-sm-btn" type="button" class="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer">Tutup</button>
+              </div>
+              <form id="upload-sm-form" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Nomor Surat *</label>
+                  <input id="sm-input-nomor" type="text" required placeholder="050/PKK/RK/IV/2021" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-emerald-600" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Perihal *</label>
+                  <input id="sm-input-perihal" type="text" required placeholder="Konfirmasi Pengiriman" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-emerald-600" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Surat *</label>
+                  <input id="sm-input-tanggal" type="date" required value="2021-04-20" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-emerald-600" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Pengirim *</label>
+                  <input id="sm-input-pengirim" type="text" required placeholder="Nama PT / Instansi Pengirim" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-emerald-600" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Sifat Surat</label>
+                  <select id="sm-input-sifat" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-emerald-600">
+                    <option value="Biasa">Biasa</option>
+                    <option value="Penting">Penting</option>
+                    <option value="Segera">Segera</option>
+                    <option value="Rahasia">Rahasia</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Unggah File Surat</label>
+                  <input id="sm-input-file" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-slate-50 cursor-pointer" />
+                </div>
+                <div class="md:col-span-2">
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Isi Surat Ringkas *</label>
+                  <textarea id="sm-input-isi" rows="2" required placeholder="Ringkasan isi surat masuk..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-emerald-600"></textarea>
+                </div>
+                <div class="md:col-span-2 flex justify-end">
+                  <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition cursor-pointer">Simpan Surat Masuk</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- List of Surat Masuk -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 sm:p-5">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-bold text-slate-800">Arsip Surat Masuk (${appState.suratMasuk.length} Surat)</h3>
+                <span class="text-xs text-slate-500">Klik surat untuk melihat rincian di bawah</span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                ${appState.suratMasuk.map((s) => {
+                  const isSelected = selected && s.id === selected.id;
+                  return `
+                    <div data-sm-select="${escapeHtml(s.id)}" class="sm-select-card p-3.5 rounded-xl border transition cursor-pointer ${
+                      isSelected
+                        ? 'bg-emerald-50/70 border-emerald-500 ring-2 ring-emerald-500/20'
+                        : 'bg-slate-50/70 hover:bg-slate-100/80 border-slate-200'
+                    }">
+                      <div class="flex items-start justify-between gap-2">
+                        <span class="text-xs font-extrabold text-slate-900 break-all">${escapeHtml(s.nomor)}</span>
+                        ${retentionBadge(s.retensi.status)}
+                      </div>
+                      <p class="text-sm font-bold text-emerald-800 mt-1">${escapeHtml(s.perihal)}</p>
+                      <p class="text-xs text-slate-500 mt-1">Tanggal: <span class="font-semibold text-slate-700">${escapeHtml(s.tanggalDisplay || formatIndonesianDate(s.tanggalSurat))}</span></p>
+                      <p class="text-[11px] text-slate-400 truncate mt-0.5">Pengirim: ${escapeHtml(s.pengirim)}</p>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Detail Panel -->
+            ${selected ? `
+              <div id="print-area" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-4 sm:px-6 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                  <div class="flex items-center gap-2 text-xs sm:text-sm min-w-0">
+                    <span class="font-extrabold text-slate-900">Detail</span>
+                    <span class="text-slate-400">Surat Masuk &gt;</span>
+                    <span class="text-slate-500 truncate">No: ${escapeHtml(selected.nomor)}</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button id="sm-back-btn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition cursor-pointer">↺ Back</button>
+                    <button id="sm-print-btn" type="button" class="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold transition cursor-pointer">🖨 Cetak</button>
+                  </div>
+                </div>
+
+                <div class="px-4 sm:px-6 pt-3 border-b border-slate-200 flex items-center gap-2">
+                  <button type="button" data-sm-tab="Surat Masuk" class="sm-tab-btn px-4 py-2 text-xs sm:text-sm font-bold rounded-t-xl border-b-2 transition cursor-pointer ${
+                    activeTab === 'Surat Masuk'
+                      ? 'border-blue-600 text-blue-700 bg-blue-50/50'
+                      : 'border-transparent text-slate-500 hover:text-slate-800'
+                  }">Surat Masuk</button>
+                  <button type="button" data-sm-tab="Disposisi" class="sm-tab-btn px-4 py-2 text-xs sm:text-sm font-bold rounded-t-xl border-b-2 transition cursor-pointer inline-flex items-center gap-1.5 ${
+                    activeTab === 'Disposisi'
+                      ? 'border-blue-600 text-blue-700 bg-blue-50/50'
+                      : 'border-transparent text-slate-500 hover:text-slate-800'
+                  }">
+                    <span>Disposisi</span>
+                    <span class="px-1.5 py-0.5 rounded-full text-[10px] bg-slate-200 text-slate-700">${selected.disposisi.length}</span>
+                  </button>
+                </div>
+
+                ${activeTab === 'Surat Masuk' ? `
+                  <div class="p-5 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <div class="lg:col-span-4 flex flex-col items-center text-center bg-slate-50/80 border border-slate-200/80 rounded-2xl p-6">
+                      <div class="w-24 h-28 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-center mb-3">
+                        <svg class="w-14 h-16 text-blue-600" fill="currentColor" viewBox="0 0 24 24">
+                          <path d="M6 2a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6H6zm7 1.5L18.5 9H13V3.5z"/>
+                        </svg>
+                      </div>
+                      <span class="px-3 py-1 rounded-md bg-white border border-slate-200 text-xs font-bold text-slate-700 break-all">${escapeHtml(selected.nomor)}</span>
+                      <p class="text-[11px] text-slate-500 mt-2 break-all">${escapeHtml(selected.fileName || 'Berkas_Surat.pdf')} (${escapeHtml(selected.fileSize || '350 KB')})</p>
+
+                      <label class="mt-4 w-full px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold border border-blue-200 cursor-pointer transition">
+                        <span>+ Unggah / Ganti File</span>
+                        <input id="sm-detail-file-input" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" class="hidden" />
+                      </label>
+
+                      ${selected.fileDataUrl ? `
+                        <div class="mt-2 w-full flex gap-2">
+                          <a href="${selected.fileDataUrl}" download="${escapeHtml(selected.fileName)}" class="flex-1 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold border border-emerald-200 transition">Unduh</a>
+                          <button id="sm-remove-file-btn" type="button" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold border border-rose-200 cursor-pointer">Hapus</button>
+                        </div>
+                      ` : ''}
+                    </div>
+
+                    <div class="lg:col-span-8">
+                      <div class="flex flex-wrap items-center gap-2.5 mb-4">
+                        <span class="px-2.5 py-1 rounded bg-slate-900 text-white text-[11px] font-bold uppercase tracking-wide"># Detail Surat Masuk</span>
+                        <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">${escapeHtml(selected.nomor)}</h3>
+                      </div>
+
+                      <div class="divide-y divide-slate-100 border-t border-b border-slate-200/80 text-xs sm:text-sm">
+                        <div class="py-3 grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4">
+                          <span class="font-bold text-slate-500">Nomor Surat</span>
+                          <span class="sm:col-span-2 font-mono font-bold text-slate-900">${escapeHtml(selected.nomor)}</span>
+                        </div>
+                        <div class="py-3 grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4">
+                          <span class="font-bold text-slate-500">Tanggal Surat</span>
+                          <span class="sm:col-span-2 font-semibold text-slate-800">${escapeHtml(selected.tanggalDisplay || formatIndonesianDate(selected.tanggalSurat))} (${escapeHtml(selected.tanggalSurat)})</span>
+                        </div>
+                        <div class="py-3 grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4">
+                          <span class="font-bold text-slate-500">Tanggal &amp; Jam Diterima</span>
+                          <span class="sm:col-span-2 font-semibold text-slate-800">📅 ${escapeHtml(selected.tanggalJamDiterima || '-')}</span>
+                        </div>
+                        <div class="py-3 grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4">
+                          <span class="font-bold text-slate-500">Pengirim</span>
+                          <span class="sm:col-span-2 font-semibold text-slate-800">${escapeHtml(selected.pengirim)}</span>
+                        </div>
+                        <div class="py-3 grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4">
+                          <span class="font-bold text-slate-500">Sifat Surat</span>
+                          <span class="sm:col-span-2 font-semibold text-emerald-700">✎ ${escapeHtml(selected.sifatSurat)}</span>
+                        </div>
+                        <div class="py-3 grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4">
+                          <span class="font-bold text-slate-500">Perihal</span>
+                          <span class="sm:col-span-2 font-bold text-slate-900">${escapeHtml(selected.perihal)}</span>
+                        </div>
+                        <div class="py-3 grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4">
+                          <span class="font-bold text-slate-500">Isi Surat Ringkas</span>
+                          <span class="sm:col-span-2 text-slate-700 leading-relaxed">${escapeHtml(selected.isiRingkas)}</span>
+                        </div>
+                        <div class="py-3 grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4">
+                          <span class="font-bold text-slate-500">Status</span>
+                          <span class="sm:col-span-2 font-semibold text-slate-800">${escapeHtml(selected.status)}</span>
+                        </div>
+                        <div class="py-3 grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4">
+                          <span class="font-bold text-slate-500">Lokasi Penyimpanan Arsip</span>
+                          <span class="sm:col-span-2 text-slate-700">${escapeHtml(selected.lokasiArsip)}</span>
+                        </div>
+                        <div class="py-3 grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4 items-center">
+                          <span class="font-bold text-slate-500">Retensi (JRA)</span>
+                          <span class="sm:col-span-2 flex flex-wrap items-center gap-2">
+                            ${retentionBadge(selected.retensi.status)}
+                            <span class="text-xs text-slate-500">${escapeHtml(selected.retensi.keterangan || '')}</span>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ` : `
+                  <div class="p-5 sm:p-7 space-y-6">
+                    <form id="disposisi-form" class="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3">
+                      <h4 class="text-sm font-bold text-slate-900">Tambah Disposisi Surat Masuk</h4>
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label class="block text-xs font-bold text-slate-600 mb-1">Kepada</label>
+                          <select id="disp-kepada" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm">
+                            <option value="Unit Pengolah">Unit Pengolah</option>
+                            <option value="Pimpinan">Pimpinan</option>
+                            <option value="Sekretaris">Sekretaris</option>
+                            <option value="Arsiparis">Arsiparis</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label class="block text-xs font-bold text-slate-600 mb-1">Catatan Disposisi</label>
+                          <input id="disp-catatan" type="text" required placeholder="Instruksi tindak lanjut..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+                        </div>
+                      </div>
+                      <div class="flex justify-end">
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold transition cursor-pointer">Kirim Disposisi</button>
+                      </div>
+                    </form>
+
+                    <div class="space-y-3">
+                      <h4 class="text-sm font-bold text-slate-900">Riwayat Disposisi (${selected.disposisi.length})</h4>
+                      ${selected.disposisi.length ? selected.disposisi.map((d) => `
+                        <div class="p-4 rounded-xl border border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                          <div>
+                            <p class="text-xs sm:text-sm font-bold text-slate-900">${escapeHtml(d.dari)} → <span class="text-blue-700">${escapeHtml(d.kepada)}</span></p>
+                            <p class="text-xs text-slate-600 mt-1">${escapeHtml(d.catatan)}</p>
+                          </div>
+                          <span class="text-[11px] text-slate-400 shrink-0">${escapeHtml(d.waktu)}</span>
+                        </div>
+                      `).join('') : `<p class="text-xs text-slate-500 bg-slate-50 p-4 rounded-xl border border-slate-200">Belum ada disposisi untuk surat ini.</p>`}
+                    </div>
+                  </div>
+                `}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      function bindSuratMasukEvents() {
+        const toggleBtn = document.getElementById('toggle-upload-sm-btn');
+        const panel = document.getElementById('upload-sm-panel');
+        const closeBtn = document.getElementById('close-upload-sm-btn');
+
+        if (toggleBtn && panel) toggleBtn.addEventListener('click', () => panel.classList.toggle('hidden'));
+        if (closeBtn && panel) closeBtn.addEventListener('click', () => panel.classList.add('hidden'));
+
+        document.querySelectorAll('.sm-select-card').forEach((card) => {
+          card.addEventListener('click', () => {
+            appState.selectedSuratMasukId = card.getAttribute('data-sm-select');
+            appState.suratMasukDetailTab = 'Surat Masuk';
+            saveState();
+            renderCurrentView();
+          });
+        });
+
+        document.querySelectorAll('.sm-tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            appState.suratMasukDetailTab = btn.getAttribute('data-sm-tab');
+            saveState();
+            renderCurrentView();
+          });
+        });
+
+        const backBtn = document.getElementById('sm-back-btn');
+        if (backBtn) {
+          backBtn.addEventListener('click', () => {
+            appState.suratMasukDetailTab = 'Surat Masuk';
+            renderCurrentView();
+          });
+        }
+
+        const printBtn = document.getElementById('sm-print-btn');
+        if (printBtn) printBtn.addEventListener('click', () => window.print());
+
+        const uploadForm = document.getElementById('upload-sm-form');
+        if (uploadForm) {
+          uploadForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const nomor = document.getElementById('sm-input-nomor').value.trim();
+            const perihal = document.getElementById('sm-input-perihal').value.trim();
+            const tanggalSurat = document.getElementById('sm-input-tanggal').value;
+            const pengirim = document.getElementById('sm-input-pengirim').value.trim();
+            const sifatSurat = document.getElementById('sm-input-sifat').value;
+            const isiRingkas = document.getElementById('sm-input-isi').value.trim();
+            const fileInput = document.getElementById('sm-input-file');
+            const file = fileInput && fileInput.files && fileInput.files[0];
+
+            const createRecord = (fileDataUrl) => {
+              const now = new Date();
+              const pad = (n) => String(n).padStart(2, '0');
+              const newItem = {
+                id: 'SM-' + Date.now(),
+                nomor,
+                perihal,
+                tanggalSurat,
+                tanggalDisplay: formatIndonesianDate(tanggalSurat),
+                tanggalJamDiterima: `${pad(now.getDate())}-${pad(now.getMonth() + 1)}-${now.getFullYear()} / ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`,
+                pengirim,
+                sifatSurat,
+                isiRingkas,
+                status: 'Open',
+                lokasiArsip: 'Lemari Masuk A-01 • Arsip Digital',
+                fileName: file ? file.name : `${nomor.replace(/\//g, '_')}.pdf`,
+                fileSize: file ? `${Math.max(10, Math.round(file.size / 1024))} KB` : '320 KB',
+                fileDataUrl: fileDataUrl || null,
+                retensi: {
+                  aktifTahun: 2,
+                  inaktifTahun: 3,
+                  status: 'Aktif',
+                  keterangan: 'JRA Aktif • Baru dicatat'
+                },
+                disposisi: []
+              };
+              appState.suratMasuk.unshift(newItem);
+              appState.selectedSuratMasukId = newItem.id;
+              appState.suratMasukDetailTab = 'Surat Masuk';
+              saveState();
+              pushNotification({
+                title: `Surat Masuk Baru: ${nomor}`,
+                message: `Perihal "${perihal}" dari ${pengirim} tersimpan.`,
+                type: 'surat',
+                retentionTag: 'Aktif'
+              });
+              renderCurrentView();
+              showToast('Surat masuk baru berhasil disimpan!', 'success');
+            };
+
+            if (file && file.size < 2500000) {
+              const reader = new FileReader();
+              reader.onload = () => createRecord(reader.result);
+              reader.readAsDataURL(file);
+            } else {
+              createRecord(null);
+            }
+          });
+        }
+
+        const detailFileInput = document.getElementById('sm-detail-file-input');
+        if (detailFileInput) {
+          detailFileInput.addEventListener('change', () => {
+            const file = detailFileInput.files && detailFileInput.files[0];
+            if (!file) return;
+            const target = appState.suratMasuk.find((s) => s.id === appState.selectedSuratMasukId);
+            if (!target) return;
+
+            const finishAttach = (dataUrl) => {
+              target.fileName = file.name;
+              target.fileSize = `${Math.max(10, Math.round(file.size / 1024))} KB`;
+              if (dataUrl) target.fileDataUrl = dataUrl;
+              saveState();
+              renderCurrentView();
+              showToast(`File "${file.name}" terpasang pada ${target.nomor}.`, 'success');
+            };
+
+            if (file.size < 2500000) {
+              const reader = new FileReader();
+              reader.onload = () => finishAttach(reader.result);
+              reader.readAsDataURL(file);
+            } else {
+              finishAttach(null);
+            }
+          });
+        }
+
+        const removeFileBtn = document.getElementById('sm-remove-file-btn');
+        if (removeFileBtn) {
+          removeFileBtn.addEventListener('click', () => {
+            const target = appState.suratMasuk.find((s) => s.id === appState.selectedSuratMasukId);
+            if (!target) return;
+            target.fileDataUrl = null;
+            saveState();
+            renderCurrentView();
+            showToast('Lampiran file tersimpan dihapus.', 'info');
+          });
+        }
+
+        const dispForm = document.getElementById('disposisi-form');
+        if (dispForm) {
+          dispForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const target = appState.suratMasuk.find((s) => s.id === appState.selectedSuratMasukId);
+            if (!target) return;
+            const kepada = document.getElementById('disp-kepada').value;
+            const catatan = document.getElementById('disp-catatan').value.trim();
+            if (!catatan) return;
+
+            const now = new Date();
+            const pad = (n) => String(n).padStart(2, '0');
+            target.disposisi.unshift({
+              dari: ACCOUNTS[appState.currentUser].roleTitle,
+              kepada,
+              catatan,
+              waktu: `${pad(now.getDate())}-${pad(now.getMonth() + 1)}-${now.getFullYear()} / ${pad(now.getHours())}:${pad(now.getMinutes())}`
+            });
+            saveState();
+            pushNotification({
+              title: `Disposisi Surat Masuk: ${target.nomor}`,
+              message: `Kepada ${kepada}: "${catatan}"`,
+              type: 'surat',
+              retentionTag: target.retensi.status
+            });
+            renderCurrentView();
+            showToast('Disposisi berhasil dikirim.', 'success');
+          });
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // 9. VIEW: DATABASE 249 SURAT KELUAR (EXACT EXCEL + RESET + SEARCH/FILTER/IMPORT/EXPORT)
+      // -----------------------------------------------------------------------
+      function getFilteredSuratKeluar() {
+        const q = (appState.skSearch || '').trim().toLowerCase();
+        const w = appState.skWilayah || 'ALL';
+        const t = appState.skTahun || 'ALL';
+
+        return appState.suratKeluar.filter((item) => {
+          const matchWilayah = w === 'ALL' || item.wilayah === w;
+          const matchTahun = t === 'ALL' || String(item.tahun) === String(t);
+          const matchSearch = !q ||
+            String(item.no).toLowerCase().includes(q) ||
+            String(item.namaPT).toLowerCase().includes(q) ||
+            String(item.wilayah).toLowerCase().includes(q) ||
+            String(item.nomorSurat).toLowerCase().includes(q) ||
+            String(item.perihal).toLowerCase().includes(q) ||
+            String(item.tanggalSurat).toLowerCase().includes(q);
+          return matchWilayah && matchTahun && matchSearch;
+        });
+      }
+
+      function renderDatabaseSuratKeluarView() {
+        const wilayahList = [...new Set(appState.suratKeluar.map((s) => s.wilayah))].sort();
+        const tahunList = [...new Set(appState.suratKeluar.map((s) => s.tahun))].sort();
+
+        const filtered = getFilteredSuratKeluar();
+        const showAll = appState.skShowAll !== false;
+        const pageSize = 25;
+        const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+        if (appState.skPage > totalPages) appState.skPage = totalPages;
+        if (appState.skPage < 1) appState.skPage = 1;
+
+        const startIdx = (appState.skPage - 1) * pageSize;
+        const pagedItems = showAll ? filtered : filtered.slice(startIdx, startIdx + pageSize);
+
+        return `
+          <div class="space-y-5">
+            <!-- Header + Reset + Import/Export -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+              <div>
+                <h2 class="text-xl font-extrabold text-slate-900">Database Surat Keluar (${appState.suratKeluar.length} Arsip)</h2>
+                <p class="text-xs sm:text-sm text-slate-500 mt-1">Index Surat CV. Devanirata Mebel — Urut Abjad (No. 1 s.d. No. 249). Menampilkan seluruh arsip secara langsung dengan pencarian real-time, filter wilayah &amp; tahun, unggah berkas, serta Import/Export.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="sk-reset-excel-btn" type="button" class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold border border-amber-300 transition cursor-pointer">
+                  ↺ Reset Data ke Excel Asli (249 Arsip)
+                </button>
+                <label class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold border border-slate-300 cursor-pointer transition">
+                  <span>⬆ Import CSV/JSON/Excel</span>
+                  <input id="sk-import-file" type="file" accept=".csv,.json,.xlsx,.xls" class="hidden" />
+                </label>
+                <button id="sk-export-csv-btn" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer">⬇ Export CSV</button>
+                <button id="sk-export-json-btn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition cursor-pointer">⬇ Export JSON</button>
+              </div>
+            </div>
+
+            <!-- Search & Filters -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div class="lg:col-span-2">
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Pencarian Real-Time</label>
+                <input id="sk-search-input" type="text" value="${escapeHtml(appState.skSearch)}" placeholder="Cari No, Nama PT, Wilayah, Nomor Surat, Perihal, Tanggal..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-emerald-600" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Filter Wilayah</label>
+                <select id="sk-wilayah-select" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-emerald-600">
+                  <option value="ALL">Semua Wilayah (${wilayahList.length})</option>
+                  ${wilayahList.map((w) => `<option value="${escapeHtml(w)}" ${appState.skWilayah === w ? 'selected' : ''}>${escapeHtml(w)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Filter Tahun</label>
+                <select id="sk-tahun-select" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-emerald-600">
+                  <option value="ALL">Semua Tahun</option>
+                  ${tahunList.map((t) => `<option value="${escapeHtml(t)}" ${String(appState.skTahun) === String(t) ? 'selected' : ''}>${escapeHtml(t)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+
+            <!-- Mode & Pagination Summary -->
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 px-1">
+              <span>Menampilkan <strong>${pagedItems.length}</strong> dari <strong>${filtered.length}</strong> arsip surat keluar (${showAll ? 'Mode: Semua Baris Ditampilkan' : `Halaman <strong>${appState.skPage}</strong> dari <strong>${totalPages}</strong>`})</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="sk-toggle-mode-btn" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold cursor-pointer">
+                  ${showAll ? 'Gunakan Paginasi (25/hal)' : `Tampilkan Semua (${filtered.length} Baris)`}
+                </button>
+                ${!showAll ? `
+                  <button id="sk-prev-page" type="button" ${appState.skPage <= 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 font-bold disabled:opacity-40 cursor-pointer">← Prev</button>
+                  <button id="sk-next-page" type="button" ${appState.skPage >= totalPages ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 font-bold disabled:opacity-40 cursor-pointer">Next →</button>
+                ` : ''}
+              </div>
+            </div>
+
+            <!-- Table -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+              <div class="overflow-x-auto max-h-[75vh]">
+                <table class="w-full text-left border-collapse">
+                  <thead class="sticky top-0 z-10">
+                    <tr class="bg-slate-900 text-white text-xs uppercase tracking-wider">
+                      <th class="py-3 px-3.5 w-14">No</th>
+                      <th class="py-3 px-3.5">Nama PT</th>
+                      <th class="py-3 px-3.5">Wilayah</th>
+                      <th class="py-3 px-3.5">Nomor Surat</th>
+                      <th class="py-3 px-3.5">Perihal</th>
+                      <th class="py-3 px-3.5">Tanggal Surat</th>
+                      <th class="py-3 px-3.5">Retensi</th>
+                      <th class="py-3 px-3.5 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 text-xs sm:text-sm">
+                    ${pagedItems.length ? pagedItems.map((item) => `
+                      <tr class="hover:bg-slate-50/90 transition">
+                        <td class="py-3 px-3.5 font-mono text-slate-500">${escapeHtml(item.no)}</td>
+                        <td class="py-3 px-3.5 font-bold text-slate-900">${escapeHtml(item.namaPT)}</td>
+                        <td class="py-3 px-3.5 text-slate-600">${escapeHtml(item.wilayah)}</td>
+                        <td class="py-3 px-3.5 font-mono font-semibold text-emerald-700 whitespace-nowrap">${escapeHtml(item.nomorSurat)}</td>
+                        <td class="py-3 px-3.5 text-slate-800">${escapeHtml(item.perihal)}</td>
+                        <td class="py-3 px-3.5 text-slate-600 whitespace-nowrap">${escapeHtml(item.tanggalSurat)}</td>
+                        <td class="py-3 px-3.5 whitespace-nowrap">${retentionBadge(item.retensi.status)}</td>
+                        <td class="py-3 px-3.5 text-right whitespace-nowrap">
+                          <div class="inline-flex items-center gap-1.5">
+                            <button type="button" data-sk-detail="${escapeHtml(item.id)}" class="sk-detail-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">Detail</button>
+                            <label class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold border border-blue-200 cursor-pointer">
+                              <span>Upload</span>
+                              <input type="file" data-sk-upload="${escapeHtml(item.id)}" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" class="hidden sk-row-upload" />
+                            </label>
+                          </div>
+                        </td>
+                      </tr>
+                    `).join('') : `
+                      <tr>
+                        <td colspan="8" class="py-10 text-center text-slate-500">Tidak ada arsip surat keluar yang sesuai dengan pencarian/filter.</td>
+                      </tr>
+                    `}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function showSuratKeluarDetailModal(item) {
+        const html = `
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
+              <div>
+                <p class="text-xs font-bold uppercase text-emerald-700">Arsip No. ${escapeHtml(item.no)} • Nomor Surat</p>
+                <h4 class="text-lg font-extrabold text-slate-900 font-mono">${escapeHtml(item.nomorSurat)}</h4>
+              </div>
+              <div class="flex items-center gap-2">
+                ${retentionBadge(item.retensi.status)}
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">${escapeHtml(item.statusWorkflow || 'Terarsip')}</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm bg-slate-50 p-4 rounded-xl border border-slate-200">
+              <div><span class="text-slate-500 block">Nama PT / Tujuan</span><strong class="text-slate-900">${escapeHtml(item.namaPT)}</strong></div>
+              <div><span class="text-slate-500 block">Wilayah</span><strong class="text-slate-900">${escapeHtml(item.wilayah)}</strong></div>
+              <div><span class="text-slate-500 block">Perihal</span><strong class="text-slate-900">${escapeHtml(item.perihal)}</strong></div>
+              <div><span class="text-slate-500 block">Tanggal Surat</span><strong class="text-slate-900">${escapeHtml(item.tanggalSurat)} (${escapeHtml(formatIndonesianDate(item.tanggalSurat))})</strong></div>
+              <div><span class="text-slate-500 block">Lampiran Berkas</span><strong class="text-blue-700">${escapeHtml(item.fileName || '-')} (${escapeHtml(item.fileSize || '-')})</strong></div>
+              <div><span class="text-slate-500 block">Keterangan JRA</span><strong class="text-slate-900">${escapeHtml(item.retensi.keterangan || '')}</strong></div>
+            </div>
+
+            ${item.fileDataUrl ? `
+              <div class="flex items-center justify-between p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs">
+                <span class="font-bold text-blue-900">Berkas terunggah siap diunduh: ${escapeHtml(item.fileName)}</span>
+                <a href="${item.fileDataUrl}" download="${escapeHtml(item.fileName)}" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-bold">Unduh Berkas</a>
+              </div>
+            ` : ''}
+
+            ${item.catatanKoreksi ? `
+              <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                <strong>Catatan Koreksi Pimpinan:</strong> ${escapeHtml(item.catatanKoreksi)}
+              </div>
+            ` : ''}
+
+            <div class="border border-slate-200 rounded-xl p-5 bg-white">
+              <div class="border-b-2 border-slate-900 pb-3 mb-4 text-center">
+                <h5 class="font-extrabold text-base tracking-wide text-slate-900">CV. DEVANIRATA MEBEL</h5>
+                <p class="text-[11px] text-slate-500">Nomor: ${escapeHtml(item.nomorSurat)} • Tanggal: ${escapeHtml(item.tanggalSurat)}</p>
+              </div>
+              <div class="text-xs sm:text-sm text-slate-700 space-y-2">
+                ${item.bodyHtml || `<p>Surat resmi kepada <strong>${escapeHtml(item.namaPT)}</strong> perihal <strong>${escapeHtml(item.perihal)}</strong>.</p>`}
+              </div>
+              ${item.signatureDataUrl ? `
+                <div class="mt-6 flex justify-end">
+                  <div class="text-center">
+                    <p class="text-[11px] text-slate-500 mb-1">Disahkan &amp; Ditandatangani:</p>
+                    <img src="${item.signatureDataUrl}" alt="Tanda Tangan Pimpinan" class="h-16 mx-auto object-contain" />
+                    <p class="text-xs font-bold text-slate-900 mt-1">${escapeHtml(item.signedBy || 'Pimpinan')}</p>
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+        openDetailModal(`Detail Surat Keluar — ${item.nomorSurat}`, html);
+      }
+
+      function bindDatabaseSuratKeluarEvents() {
+        const resetBtn = document.getElementById('sk-reset-excel-btn');
+        if (resetBtn) {
+          resetBtn.addEventListener('click', () => {
+            showConfirm(
+              'Reset Data ke Excel Asli (249 Arsip)',
+              'Kembalikan database surat keluar ke 249 baris asli dari "Index Surat CV Devanirata Mebel - Urut Abjad.xlsx" dan 5 surat masuk awal?',
+              resetToOriginalExcelData
+            );
+          });
+        }
+
+        const searchInput = document.getElementById('sk-search-input');
+        const wilayahSelect = document.getElementById('sk-wilayah-select');
+        const tahunSelect = document.getElementById('sk-tahun-select');
+        const prevBtn = document.getElementById('sk-prev-page');
+        const nextBtn = document.getElementById('sk-next-page');
+
+        if (searchInput) {
+          searchInput.addEventListener('input', (e) => {
+            appState.skSearch = e.target.value;
+            appState.skPage = 1;
+            saveState();
+            renderCurrentView();
+            const reInput = document.getElementById('sk-search-input');
+            if (reInput) {
+              reInput.focus();
+              reInput.setSelectionRange(reInput.value.length, reInput.value.length);
+            }
+          });
+        }
+        const toggleModeBtn = document.getElementById('sk-toggle-mode-btn');
+        if (toggleModeBtn) {
+          toggleModeBtn.addEventListener('click', () => {
+            appState.skShowAll = !(appState.skShowAll !== false);
+            appState.skPage = 1;
+            saveState();
+            renderCurrentView();
+          });
+        }
+
+        if (tahunSelect) {
+          tahunSelect.addEventListener('change', (e) => {
+            appState.skTahun = e.target.value;
+            appState.skPage = 1;
+            saveState();
+            renderCurrentView();
+          });
+        }
+
+        if (prevBtn) {
+          prevBtn.addEventListener('click', () => {
+            if (appState.skPage > 1) {
+              appState.skPage -= 1;
+              saveState();
+              renderCurrentView();
+            }
+          });
+        }
+
+        if (nextBtn) {
+          nextBtn.addEventListener('click', () => {
+            appState.skPage += 1;
+            saveState();
+            renderCurrentView();
+          });
+        }
+
+        document.querySelectorAll('.sk-detail-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-sk-detail');
+            const found = appState.suratKeluar.find((s) => s.id === id);
+            if (found) showSuratKeluarDetailModal(found);
+          });
+        });
+
+        document.querySelectorAll('.sk-row-upload').forEach((input) => {
+          input.addEventListener('change', () => {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const id = input.getAttribute('data-sk-upload');
+            const target = appState.suratKeluar.find((s) => s.id === id);
+            if (!target) return;
+
+            const doneUpload = (url) => {
+              target.fileName = file.name;
+              target.fileSize = `${Math.max(10, Math.round(file.size / 1024))} KB`;
+              if (url) target.fileDataUrl = url;
+              saveState();
+              pushNotification({
+                title: `Lampiran Surat Keluar Diunggah: ${target.nomorSurat}`,
+                message: `Berkas "${file.name}" dilampirkan pada arsip ${target.namaPT}.`,
+                type: 'surat',
+                retentionTag: target.retensi.status
+              });
+              renderCurrentView();
+              showToast(`Berkas "${file.name}" terlampir pada ${target.nomorSurat}.`, 'success');
+            };
+
+            if (file.size < 2500000) {
+              const reader = new FileReader();
+              reader.onload = () => doneUpload(reader.result);
+              reader.readAsDataURL(file);
+            } else {
+              doneUpload(null);
+            }
+          });
+        });
+
+        const exportCsvBtn = document.getElementById('sk-export-csv-btn');
+        if (exportCsvBtn) {
+          exportCsvBtn.addEventListener('click', () => {
+            const rows = getFilteredSuratKeluar();
+            const headers = ['No', 'Nama PT', 'Wilayah', 'Nomor Surat', 'Perihal', 'Tanggal Surat', 'Tahun', 'Status Retensi'];
+            const csvLines = [
+              headers.join(','),
+              ...rows.map((r) => [
+                r.no,
+                `"${String(r.namaPT).replace(/"/g, '""')}"`,
+                `"${String(r.wilayah).replace(/"/g, '""')}"`,
+                `"${String(r.nomorSurat).replace(/"/g, '""')}"`,
+                `"${String(r.perihal).replace(/"/g, '""')}"`,
+                `"${String(r.tanggalSurat).replace(/"/g, '""')}"`,
+                r.tahun,
+                `"${String(r.retensi.status).replace(/"/g, '""')}"`
+              ].join(','))
+            ];
+            const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'Index_Surat_CV_Devanirata_Mebel.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast(`Berhasil mengekspor ${rows.length} baris ke CSV.`, 'success');
+          });
+        }
+
+        const exportJsonBtn = document.getElementById('sk-export-json-btn');
+        if (exportJsonBtn) {
+          exportJsonBtn.addEventListener('click', () => {
+            const rows = getFilteredSuratKeluar();
+            const blob = new Blob([JSON.stringify(rows, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'Index_Surat_CV_Devanirata_Mebel.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast(`Berhasil mengekspor ${rows.length} arsip ke JSON.`, 'success');
+          });
+        }
+
+        const importInput = document.getElementById('sk-import-file');
+        if (importInput) {
+          importInput.addEventListener('change', () => {
+            const file = importInput.files && importInput.files[0];
+            if (!file) return;
+            const lower = file.name.toLowerCase();
+
+            const ingestRows = (arr) => {
+              if (!Array.isArray(arr) || !arr.length) {
+                showToast('Berkas impor kosong atau tidak valid.', 'warning');
+                return;
+              }
+              let count = 0;
+              arr.forEach((row) => {
+                const namaPT = row['Nama PT'] || row['namaPT'] || row['Perusahaan'] || '';
+                const nomorSurat = row['Nomor Surat'] || row['nomorSurat'] || '';
+                const perihal = row['Perihal'] || row['perihal'] || 'Penawaran Barang';
+                const wilayah = row['Wilayah'] || row['wilayah'] || 'Malang';
+                const tanggalSurat = String(row['Tanggal Surat'] || row['tanggalSurat'] || '2016-02-19');
+                const tahun = Number(row['Tahun'] || row['tahun'] || tanggalSurat.slice(0, 4) || 2016);
+
+                if (namaPT || nomorSurat) {
+                  const nextNo = appState.suratKeluar.length + 1;
+                  appState.suratKeluar.push({
+                    id: 'SK-IMP-' + Date.now() + '-' + nextNo,
+                    no: nextNo,
+                    namaPT: namaPT || 'Instansi Mitra',
+                    wilayah,
+                    nomorSurat: nomorSurat || `${nextNo}/PB/DM/II/${tahun}`,
+                    perihal,
+                    tanggalSurat,
+                    tahun: isNaN(tahun) ? 2016 : tahun,
+                    statusWorkflow: 'Terarsip',
+                    catatanKoreksi: '',
+                    signedBy: '',
+                    signedAt: '',
+                    signatureDataUrl: null,
+                    bodyHtml: `<p>Arsip surat keluar terimpor untuk <strong>${escapeHtml(namaPT)}</strong> perihal <strong>${escapeHtml(perihal)}</strong>.</p>`,
+                    fileName: `${(nomorSurat || 'Impor').replace(/\//g, '_')}.pdf`,
+                    fileSize: '310 KB',
+                    fileDataUrl: null,
+                    retensi: {
+                      aktifTahun: 2,
+                      inaktifTahun: 3,
+                      status: 'Aktif',
+                      keterangan: 'JRA Aktif • Data terimpor'
+                    }
+                  });
+                  count += 1;
+                }
+              });
+
+              saveState();
+              pushNotification({
+                title: `Import Surat Keluar (${count} Baris)`,
+                message: `${count} arsip surat keluar berhasil ditambahkan dari ${file.name}.`,
+                type: 'surat',
+                retentionTag: 'Aktif'
+              });
+              renderCurrentView();
+              showToast(`Berhasil mengimpor ${count} arsip surat keluar!`, 'success');
+            };
+
+            if (lower.endsWith('.json')) {
+              const reader = new FileReader();
+              reader.onload = (e) => {
+                try {
+                  ingestRows(JSON.parse(e.target.result));
+                } catch (err) {
+                  showToast('Format JSON tidak valid.', 'error');
+                }
+              };
+              reader.readAsText(file);
+            } else if (typeof XLSX !== 'undefined') {
+              const reader = new FileReader();
+              reader.onload = (e) => {
+                try {
+                  const data = new Uint8Array(e.target.result);
+                  const wb = XLSX.read(data, { type: 'array' });
+                  const ws = wb.Sheets[wb.SheetNames[0]];
+                  ingestRows(XLSX.utils.sheet_to_json(ws, { defval: '' }));
+                } catch (err) {
+                  showToast('Gagal membaca file CSV/Excel.', 'error');
+                }
+              };
+              reader.readAsArrayBuffer(file);
+            }
+          });
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // 10. VIEW: BUAT SURAT KELUAR (WORD EDITOR FOR SEKRETARIS & UNIT)
+      // -----------------------------------------------------------------------
+      function generateAutoNomorSurat(tanggalIso) {
+        const romanMonths = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+        const d = tanggalIso ? new Date(tanggalIso + 'T00:00:00') : new Date();
+        const mRoman = romanMonths[isNaN(d.getMonth()) ? 1 : d.getMonth()];
+        const year = isNaN(d.getFullYear()) ? 2016 : d.getFullYear();
+        const seq = appState.suratKeluar.length + 1;
+        return `${seq}/PB/DM/${mRoman}/${year}`;
+      }
+
+      function renderBuatSuratKeluarView() {
+        const defaultDate = '2026-12-10';
+        const autoNomor = generateAutoNomorSurat(defaultDate);
+
+        return `
+          <div class="space-y-6">
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div>
+                <h2 class="text-xl font-extrabold text-slate-900">Buat Surat Keluar (Editor Dokumen A4)</h2>
+                <p class="text-xs sm:text-sm text-slate-500 mt-1">Editor pengolah kata bergaya Word dengan kop CV. Devanirata Mebel, penomoran otomatis, dan penerbitan ke Database Surat Keluar.</p>
+              </div>
+              <button id="word-publish-btn" type="button" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow transition cursor-pointer shrink-0">
+                Terbitkan ke Database
+              </button>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Nomor Surat (Otomatis)</label>
+                <input id="word-nomor" type="text" value="${escapeHtml(autoNomor)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs sm:text-sm font-bold text-emerald-800 bg-emerald-50/40" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Nama PT / Tujuan *</label>
+                <input id="word-tujuan" type="text" placeholder="Contoh: CV. Karya Abadi" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Wilayah</label>
+                <input id="word-wilayah" type="text" value="Malang" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Perihal *</label>
+                <input id="word-perihal" type="text" value="Penawaran Barang" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Tanggal Surat</label>
+                <input id="word-tanggal" type="date" value="${defaultDate}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+              </div>
+            </div>
+
+            <!-- Word Toolbar -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-2.5 flex flex-wrap items-center gap-1.5 sticky top-16 z-20">
+              <button type="button" data-cmd="bold" class="word-cmd-btn px-2.5 py-1.5 rounded-lg hover:bg-slate-100 font-extrabold text-xs sm:text-sm text-slate-800 cursor-pointer">B</button>
+              <button type="button" data-cmd="italic" class="word-cmd-btn px-2.5 py-1.5 rounded-lg hover:bg-slate-100 italic font-serif text-xs sm:text-sm text-slate-800 cursor-pointer">I</button>
+              <button type="button" data-cmd="underline" class="word-cmd-btn px-2.5 py-1.5 rounded-lg hover:bg-slate-100 underline text-xs sm:text-sm text-slate-800 cursor-pointer">U</button>
+              <span class="h-5 w-px bg-slate-200 mx-1"></span>
+              <button type="button" data-heading="H2" class="word-h-btn px-2.5 py-1.5 rounded-lg hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer">Heading</button>
+              <span class="h-5 w-px bg-slate-200 mx-1"></span>
+              <button type="button" data-cmd="justifyLeft" class="word-cmd-btn px-2 py-1.5 rounded-lg hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer">Kiri</button>
+              <button type="button" data-cmd="justifyCenter" class="word-cmd-btn px-2 py-1.5 rounded-lg hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer">Tengah</button>
+              <button type="button" data-cmd="justifyRight" class="word-cmd-btn px-2 py-1.5 rounded-lg hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer">Kanan</button>
+              <span class="h-5 w-px bg-slate-200 mx-1"></span>
+              <button type="button" data-cmd="insertUnorderedList" class="word-cmd-btn px-2.5 py-1.5 rounded-lg hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer">• Bullet</button>
+              <button type="button" data-cmd="insertOrderedList" class="word-cmd-btn px-2.5 py-1.5 rounded-lg hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer">1. Nomor</button>
+              <span class="h-5 w-px bg-slate-200 mx-1"></span>
+              <label class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold cursor-pointer">
+                <span>+ Lampirkan File</span>
+                <input id="word-attach-file" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" class="hidden" />
+              </label>
+              <span id="word-attach-name" class="text-[11px] text-slate-500 truncate max-w-[160px]"></span>
+            </div>
+
+            <!-- A4 Sheet -->
+            <div class="bg-slate-200/70 rounded-3xl p-3 sm:p-8 overflow-x-auto">
+              <div class="a4-paper">
+                <div class="border-b-4 border-double border-slate-900 pb-4 mb-6 flex items-center justify-between gap-4">
+                  <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-xl bg-[#0a1a19] flex items-center justify-center shrink-0">
+                      <svg class="w-7 h-7" viewBox="0 0 64 64" fill="none">
+                        <rect x="9" y="15" width="46" height="34" rx="7" stroke="#22e39c" stroke-width="4.5" />
+                        <path d="M12 18.5L29.6 33.4C30.9 34.5 33.1 34.5 34.4 33.4L52 18.5" stroke="#22e39c" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+                      </svg>
+                    </div>
+                    <div>
+                      <h3 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">CV. DEVANIRATA MEBEL</h3>
+                      <p class="text-[11px] text-slate-600">Sistem Kearsipan &amp; Manajemen Surat Terpadu KEEPS</p>
+                    </div>
+                  </div>
+                  <div class="text-right text-[11px] text-slate-500 hidden sm:block">
+                    <p>No: <strong id="kop-nomor-preview" class="text-slate-800">${escapeHtml(autoNomor)}</strong></p>
+                    <p id="kop-tanggal-preview">${escapeHtml(formatIndonesianDate(defaultDate))}</p>
+                  </div>
+                </div>
+
+                <div id="word-editor" contenteditable="true" class="word-editor-area text-sm">
+                  <p>Kepada Yth.</p>
+                  <p><strong id="doc-tujuan-preview">[Nama PT / Instansi Tujuan]</strong></p>
+                  <p id="doc-wilayah-preview">Malang</p>
+                  <br />
+                  <p><strong>Perihal: <span id="doc-perihal-preview">Penawaran Barang</span></strong></p>
+                  <br />
+                  <p>Dengan hormat,</p>
+                  <p>Melalui surat resmi dari <strong>CV. Devanirata Mebel</strong> ini, kami menyampaikan penawaran dan informasi produk mebel terbaik untuk kebutuhan instansi/perusahaan Bapak/Ibu.</p>
+                  <ul>
+                    <li>Kualitas konstruksi kayu &amp; finishing terjamin</li>
+                    <li>Jadwal pengiriman terencana &amp; bergaransi</li>
+                  </ul>
+                  <p>Demikian surat ini kami sampaikan. Atas perhatian dan kerja sama yang baik, kami ucapkan terima kasih.</p>
+                  <br />
+                  <p>Hormat kami,</p>
+                  <p><strong>CV. Devanirata Mebel</strong></p>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function bindBuatSuratKeluarEvents() {
+        let attachedFileInfo = { fileName: null, fileSize: null, fileDataUrl: null };
+        const nomorInput = document.getElementById('word-nomor');
+        const tujuanInput = document.getElementById('word-tujuan');
+        const wilayahInput = document.getElementById('word-wilayah');
+        const perihalInput = document.getElementById('word-perihal');
+        const tanggalInput = document.getElementById('word-tanggal');
+        const editorEl = document.getElementById('word-editor');
+
+        const syncPreviews = () => {
+          const kopNo = document.getElementById('kop-nomor-preview');
+          const kopTgl = document.getElementById('kop-tanggal-preview');
+          const docTuj = document.getElementById('doc-tujuan-preview');
+          const docWil = document.getElementById('doc-wilayah-preview');
+          const docPer = document.getElementById('doc-perihal-preview');
+          if (kopNo && nomorInput) kopNo.textContent = nomorInput.value;
+          if (kopTgl && tanggalInput) kopTgl.textContent = formatIndonesianDate(tanggalInput.value);
+          if (docTuj && tujuanInput) docTuj.textContent = tujuanInput.value.trim() || '[Nama PT / Instansi Tujuan]';
+          if (docWil && wilayahInput) docWil.textContent = wilayahInput.value.trim() || 'Malang';
+          if (docPer && perihalInput) docPer.textContent = perihalInput.value.trim() || 'Penawaran Barang';
+        };
+
+        [nomorInput, tujuanInput, wilayahInput, perihalInput].forEach((el) => {
+          if (el) el.addEventListener('input', syncPreviews);
+        });
+        if (tanggalInput) {
+          tanggalInput.addEventListener('change', () => {
+            if (nomorInput) nomorInput.value = generateAutoNomorSurat(tanggalInput.value);
+            syncPreviews();
+          });
+        }
+
+        document.querySelectorAll('.word-cmd-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (editorEl) editorEl.focus();
+            document.execCommand(btn.getAttribute('data-cmd'), false, null);
+          });
+        });
+
+        document.querySelectorAll('.word-h-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (editorEl) editorEl.focus();
+            document.execCommand('formatBlock', false, btn.getAttribute('data-heading'));
+          });
+        });
+
+        const attachInput = document.getElementById('word-attach-file');
+        const attachLabel = document.getElementById('word-attach-name');
+        if (attachInput) {
+          attachInput.addEventListener('change', () => {
+            const file = attachInput.files && attachInput.files[0];
+            if (!file) return;
+            attachedFileInfo.fileName = file.name;
+            attachedFileInfo.fileSize = `${Math.max(10, Math.round(file.size / 1024))} KB`;
+            if (attachLabel) attachLabel.textContent = file.name;
+            if (file.size < 2500000) {
+              const reader = new FileReader();
+              reader.onload = () => { attachedFileInfo.fileDataUrl = reader.result; };
+              reader.readAsDataURL(file);
+            }
+          });
+        }
+
+        const publishBtn = document.getElementById('word-publish-btn');
+        if (publishBtn) {
+          publishBtn.addEventListener('click', () => {
+            const nomorSurat = (nomorInput && nomorInput.value.trim()) || generateAutoNomorSurat(tanggalInput && tanggalInput.value);
+            const namaPT = tujuanInput && tujuanInput.value.trim();
+            const wilayah = (wilayahInput && wilayahInput.value.trim()) || 'Malang';
+            const perihal = (perihalInput && perihalInput.value.trim()) || 'Penawaran Barang';
+            const isoDate = (tanggalInput && tanggalInput.value) || '2026-12-10';
+            const year = Number(isoDate.slice(0, 4)) || 2026;
+
+            if (!namaPT) {
+              showToast('Mohon isi Nama PT / Tujuan surat terlebih dahulu.', 'warning');
+              return;
+            }
+
+            const newRecord = {
+              id: 'SK-NEW-' + Date.now(),
+              no: appState.suratKeluar.length + 1,
+              namaPT,
+              wilayah,
+              nomorSurat,
+              perihal,
+              tanggalSurat: isoDate,
+              tahun: year,
+              statusWorkflow: 'Menunggu Koreksi Pimpinan',
+              catatanKoreksi: '',
+              signedBy: '',
+              signedAt: '',
+              signatureDataUrl: null,
+              bodyHtml: editorEl ? editorEl.innerHTML : '',
+              fileName: attachedFileInfo.fileName || `${nomorSurat.replace(/\//g, '_')}.pdf`,
+              fileSize: attachedFileInfo.fileSize || '250 KB',
+              fileDataUrl: attachedFileInfo.fileDataUrl,
+              retensi: {
+                aktifTahun: 2,
+                inaktifTahun: 3,
+                status: 'Aktif',
+                keterangan: 'JRA Aktif • Baru diterbitkan'
+              }
+            };
+
+            appState.suratKeluar.unshift(newRecord);
+            saveState();
+            pushNotification({
+              title: `Surat Keluar Terbit: ${nomorSurat}`,
+              message: `Surat untuk ${namaPT} (${wilayah}) perihal "${perihal}" ditambahkan ke Database Surat Keluar.`,
+              type: 'surat',
+              retentionTag: 'Aktif'
+            });
+            showToast(`Surat keluar ${nomorSurat} berhasil diterbitkan!`, 'success');
+            navigateToMenu('Database Surat Keluar');
+          });
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // 11. VIEW: KOREKSI SURAT KELUAR (PIMPINAN)
+      // -----------------------------------------------------------------------
+      function renderKoreksiSuratKeluarView() {
+        const list = appState.suratKeluar.slice(0, 12);
+        return `
+          <div class="space-y-6">
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs">
+              <h2 class="text-xl font-extrabold text-slate-900">Koreksi Surat Keluar (Pimpinan)</h2>
+              <p class="text-xs sm:text-sm text-slate-500 mt-1">Berikan catatan koreksi, minta revisi, atau setujui surat keluar untuk masuk ke antrean Tanda Tangan.</p>
+            </div>
+
+            <div class="space-y-4">
+              ${list.map((item) => `
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span class="font-mono text-xs sm:text-sm font-extrabold text-emerald-700">${escapeHtml(item.nomorSurat)}</span>
+                      <span class="mx-2 text-slate-300">•</span>
+                      <span class="text-sm font-bold text-slate-900">${escapeHtml(item.namaPT)}</span>
+                      <span class="text-xs text-slate-500">(${escapeHtml(item.wilayah)})</span>
+                    </div>
+                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">${escapeHtml(item.statusWorkflow || 'Terarsip')}</span>
+                  </div>
+                  <p class="text-xs sm:text-sm text-slate-700"><strong>Perihal:</strong> ${escapeHtml(item.perihal)} • <strong>Tanggal:</strong> ${escapeHtml(item.tanggalSurat)}</p>
+                  <div class="flex flex-col sm:flex-row gap-2.5">
+                    <input type="text" data-kor-note="${escapeHtml(item.id)}" value="${escapeHtml(item.catatanKoreksi || '')}" placeholder="Catatan koreksi pimpinan..." class="kor-note-input flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+                    <button type="button" data-kor-revise="${escapeHtml(item.id)}" class="kor-revise-btn px-4 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-xs sm:text-sm cursor-pointer">Minta Revisi</button>
+                    <button type="button" data-kor-approve="${escapeHtml(item.id)}" class="kor-approve-btn px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm cursor-pointer">Setujui ke TTD</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      function bindKoreksiSuratKeluarEvents() {
+        document.querySelectorAll('.kor-revise-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-kor-revise');
+            const input = document.querySelector(`.kor-note-input[data-kor-note="${id}"]`);
+            const note = (input && input.value.trim()) || 'Perlu revisi redaksi surat.';
+            const target = appState.suratKeluar.find((s) => s.id === id);
+            if (!target) return;
+            target.catatanKoreksi = note;
+            target.statusWorkflow = 'Perlu Revisi';
+            saveState();
+            pushNotification({
+              title: `Revisi Surat Keluar: ${target.nomorSurat}`,
+              message: `Catatan pimpinan untuk ${target.namaPT}: "${note}"`,
+              type: 'surat',
+              retentionTag: target.retensi.status
+            });
+            renderCurrentView();
+            showToast(`Revisi dikirim untuk ${target.nomorSurat}.`, 'warning');
+          });
+        });
+
+        document.querySelectorAll('.kor-approve-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-kor-approve');
+            const input = document.querySelector(`.kor-note-input[data-kor-note="${id}"]`);
+            const note = (input && input.value.trim()) || 'Disetujui untuk TTD Pimpinan.';
+            const target = appState.suratKeluar.find((s) => s.id === id);
+            if (!target) return;
+            target.catatanKoreksi = note;
+            target.statusWorkflow = 'Siap TTD';
+            saveState();
+            pushNotification({
+              title: `Surat Siap TTD: ${target.nomorSurat}`,
+              message: `${target.nomorSurat} (${target.namaPT}) disetujui ke tahap TTD.`,
+              type: 'surat',
+              retentionTag: target.retensi.status
+            });
+            renderCurrentView();
+            showToast(`${target.nomorSurat} disetujui ke antrean TTD.`, 'success');
+          });
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // 12. VIEW: TTD SURAT KELUAR (CANVAS + CALLIGRAPHY + UPLOAD + BATCH A4)
+      // -----------------------------------------------------------------------
+      function renderTtdSuratKeluarView() {
+        const batchDocs = appState.suratKeluar.slice(0, 8);
+        return `
+          <div class="space-y-6">
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs">
+              <h2 class="text-xl font-extrabold text-slate-900">TTD Surat Keluar (Studio Tanda Tangan Pimpinan)</h2>
+              <p class="text-xs sm:text-sm text-slate-500 mt-1">Gambar tanda tangan di kanvas, gunakan kaligrafi otomatis, atau unggah PNG/JPG, lalu terapkan secara massal (Batch) pada dokumen format A4.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div class="lg:col-span-6 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs space-y-4">
+                <div class="flex flex-wrap gap-1.5 bg-slate-100 p-1 rounded-xl">
+                  <button type="button" data-sig-mode="canvas" class="sig-mode-btn flex-1 py-2 px-3 rounded-lg text-xs font-bold bg-white text-slate-900 cursor-pointer">Kanvas Gambar</button>
+                  <button type="button" data-sig-mode="calligraphy" class="sig-mode-btn flex-1 py-2 px-3 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer">Kaligrafi Otomatis</button>
+                  <button type="button" data-sig-mode="upload" class="sig-mode-btn flex-1 py-2 px-3 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer">Unggah PNG/JPG</button>
+                </div>
+
+                <div id="sig-panel-canvas" class="space-y-3">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="font-semibold text-slate-600">Goreskan tanda tangan:</span>
+                    <button id="sig-clear-btn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">Bersihkan</button>
+                  </div>
+                  <canvas id="sig-draw-canvas" class="sig-canvas w-full h-44 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50"></canvas>
+                </div>
+
+                <div id="sig-panel-calligraphy" class="hidden space-y-3">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nama Penandatangan</label>
+                    <input id="sig-cal-text" type="text" value="Hendra Devanirata" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Gaya Kaligrafi</label>
+                    <select id="sig-cal-font" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                      <option value="'Great Vibes', cursive">Great Vibes</option>
+                      <option value="'Alex Brush', cursive">Alex Brush</option>
+                      <option value="'Dancing Script', cursive">Dancing Script</option>
+                    </select>
+                  </div>
+                  <div class="h-36 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center p-4">
+                    <span id="sig-cal-preview" class="text-4xl sm:text-5xl text-slate-900" style="font-family: 'Great Vibes', cursive;">Hendra Devanirata</span>
+                  </div>
+                </div>
+
+                <div id="sig-panel-upload" class="hidden space-y-3">
+                  <label class="block text-xs font-bold text-slate-700">Unggah File PNG / JPG</label>
+                  <input id="sig-upload-input" type="file" accept="image/png,image/jpeg,image/jpg" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-slate-50 cursor-pointer" />
+                  <div class="h-36 rounded-xl border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center p-3">
+                    <img id="sig-upload-preview" src="" alt="Preview TTD" class="max-h-28 object-contain hidden" />
+                    <span id="sig-upload-placeholder" class="text-xs text-slate-400">Pratinjau gambar TTD</span>
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-3 pt-2 border-t border-slate-100">
+                  <span class="text-xs text-slate-600">${appState.savedSignatureUrl ? '✓ TTD tersimpan' : 'Belum ada TTD tersimpan'}</span>
+                  <button id="sig-use-btn" type="button" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold cursor-pointer">Simpan TTD</button>
+                </div>
+              </div>
+
+              <div class="lg:col-span-6 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-base font-bold text-slate-900">TTD Massal (Batch) Dokumen A4</h3>
+                  <button id="batch-sign-btn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow cursor-pointer">
+                    Terapkan TTD Massal (A4)
+                  </button>
+                </div>
+
+                <div class="space-y-2 max-h-56 overflow-y-auto pr-1">
+                  ${batchDocs.map((doc) => {
+                    const isSigned = appState.signedDocIds.includes(doc.id) || doc.statusWorkflow === 'Tertandatangani';
+                    return `
+                      <label class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                          <input type="checkbox" value="${escapeHtml(doc.id)}" checked class="batch-doc-checkbox w-4 h-4 accent-emerald-600 rounded cursor-pointer" />
+                          <div class="min-w-0">
+                            <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(doc.nomorSurat)} — ${escapeHtml(doc.namaPT)}</p>
+                            <p class="text-[11px] text-slate-500 truncate">${escapeHtml(doc.perihal)} (${escapeHtml(doc.tanggalSurat)})</p>
+                          </div>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${isSigned ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">${isSigned ? 'Tertandatangani' : 'A4'}</span>
+                      </label>
+                    `;
+                  }).join('')}
+                </div>
+
+                <div class="bg-slate-200/80 rounded-2xl p-3 sm:p-4">
+                  <div class="bg-white rounded-lg border border-slate-300 p-4 min-h-[190px] flex flex-col justify-between">
+                    <div>
+                      <p class="text-[11px] font-extrabold text-slate-900 border-b border-slate-200 pb-2 mb-2">PRATINJAU DOKUMEN A4 • CV. DEVANIRATA MEBEL</p>
+                      <p class="text-xs text-slate-600">Dokumen resmi format A4 akan menampilkan tanda tangan pada kolom pengesahan pimpinan.</p>
+                    </div>
+                    <div class="mt-4 flex justify-end">
+                      <div class="text-center min-w-[140px]">
+                        <p class="text-[10px] text-slate-500 mb-1">Pimpinan</p>
+                        <div id="a4-sig-slot" class="h-14 flex items-center justify-center border-b border-slate-400">
+                          ${appState.savedSignatureUrl
+                            ? `<img src="${appState.savedSignatureUrl}" alt="TTD A4" class="max-h-12 object-contain" />`
+                            : `<span class="text-[10px] text-slate-400 italic">[Area TTD]</span>`
+                          }
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function bindTtdSuratKeluarEvents() {
+        let mode = 'canvas';
+        let uploadedSigUrl = null;
+        const canvas = document.getElementById('sig-draw-canvas');
+        const ctx = canvas ? canvas.getContext('2d') : null;
+        let drawing = false;
+
+        const resizeCanvas = () => {
+          if (!canvas || !ctx) return;
+          const rect = canvas.getBoundingClientRect();
+          const prevData = canvas.width && canvas.height ? canvas.toDataURL() : null;
+          canvas.width = Math.max(240, Math.floor(rect.width));
+          canvas.height = Math.max(140, Math.floor(rect.height));
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 3;
+          if (prevData) {
+            const img = new Image();
+            img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            img.src = prevData;
+          }
+        };
+
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        const getPos = (e) => {
+          const rect = canvas.getBoundingClientRect();
+          const cx = e.touches && e.touches[0] ? e.touches[0].clientX : e.clientX;
+          const cy = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY;
+          return { x: cx - rect.left, y: cy - rect.top };
+        };
+
+        if (canvas && ctx) {
+          canvas.addEventListener('mousedown', (e) => { drawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); });
+          canvas.addEventListener('mousemove', (e) => { if (!drawing) return; const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); });
+          window.addEventListener('mouseup', () => { drawing = false; });
+
+          canvas.addEventListener('touchstart', (e) => { e.preventDefault(); drawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }, { passive: false });
+          canvas.addEventListener('touchmove', (e) => { e.preventDefault(); if (!drawing) return; const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); }, { passive: false });
+          canvas.addEventListener('touchend', () => { drawing = false; });
+        }
+
+        const clearBtn = document.getElementById('sig-clear-btn');
+        if (clearBtn && canvas && ctx) clearBtn.addEventListener('click', () => ctx.clearRect(0, 0, canvas.width, canvas.height));
+
+        document.querySelectorAll('.sig-mode-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            mode = btn.getAttribute('data-sig-mode');
+            document.querySelectorAll('.sig-mode-btn').forEach((b) => {
+              b.className = 'sig-mode-btn flex-1 py-2 px-3 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer';
+            });
+            btn.className = 'sig-mode-btn flex-1 py-2 px-3 rounded-lg text-xs font-bold bg-white text-slate-900 cursor-pointer';
+            document.getElementById('sig-panel-canvas').classList.toggle('hidden', mode !== 'canvas');
+            document.getElementById('sig-panel-calligraphy').classList.toggle('hidden', mode !== 'calligraphy');
+            document.getElementById('sig-panel-upload').classList.toggle('hidden', mode !== 'upload');
+            if (mode === 'canvas') resizeCanvas();
+          });
+        });
+
+        const calText = document.getElementById('sig-cal-text');
+        const calFont = document.getElementById('sig-cal-font');
+        const calPreview = document.getElementById('sig-cal-preview');
+        const updateCal = () => {
+          if (!calPreview) return;
+          calPreview.textContent = (calText && calText.value.trim()) || 'Hendra Devanirata';
+          if (calFont) calPreview.style.fontFamily = calFont.value;
+        };
+        if (calText) calText.addEventListener('input', updateCal);
+        if (calFont) calFont.addEventListener('change', updateCal);
+
+        const sigUploadInput = document.getElementById('sig-upload-input');
+        const sigUploadPreview = document.getElementById('sig-upload-preview');
+        const sigUploadPlaceholder = document.getElementById('sig-upload-placeholder');
+        if (sigUploadInput) {
+          sigUploadInput.addEventListener('change', () => {
+            const file = sigUploadInput.files && sigUploadInput.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+              uploadedSigUrl = reader.result;
+              if (sigUploadPreview) {
+                sigUploadPreview.src = uploadedSigUrl;
+                sigUploadPreview.classList.remove('hidden');
+              }
+              if (sigUploadPlaceholder) sigUploadPlaceholder.classList.add('hidden');
+            };
+            reader.readAsDataURL(file);
+          });
+        }
+
+        function getCurrentSigUrl() {
+          if (mode === 'canvas' && canvas) return canvas.toDataURL('image/png');
+          if (mode === 'calligraphy') {
+            const off = document.createElement('canvas');
+            off.width = 420;
+            off.height = 150;
+            const octx = off.getContext('2d');
+            octx.fillStyle = '#0f172a';
+            octx.font = `46px ${(calFont && calFont.value) || "'Great Vibes', cursive"}`;
+            octx.textAlign = 'center';
+            octx.textBaseline = 'middle';
+            octx.fillText((calText && calText.value.trim()) || 'Hendra Devanirata', off.width / 2, off.height / 2);
+            return off.toDataURL('image/png');
+          }
+          if (mode === 'upload' && uploadedSigUrl) return uploadedSigUrl;
+          return appState.savedSignatureUrl;
+        }
+
+        const useSigBtn = document.getElementById('sig-use-btn');
+        if (useSigBtn) {
+          useSigBtn.addEventListener('click', () => {
+            const url = getCurrentSigUrl();
+            if (!url) {
+              showToast('Silakan buat atau unggah tanda tangan terlebih dahulu.', 'warning');
+              return;
+            }
+            appState.savedSignatureUrl = url;
+            saveState();
+            renderCurrentView();
+            showToast('Tanda tangan pimpinan disimpan.', 'success');
+          });
+        }
+
+        const batchBtn = document.getElementById('batch-sign-btn');
+        if (batchBtn) {
+          batchBtn.addEventListener('click', () => {
+            const sigUrl = getCurrentSigUrl() || appState.savedSignatureUrl;
+            if (!sigUrl) {
+              showToast('Simpan atau buat tanda tangan terlebih dahulu.', 'warning');
+              return;
+            }
+            const checkedIds = [...document.querySelectorAll('.batch-doc-checkbox:checked')].map((cb) => cb.value);
+            if (!checkedIds.length) {
+              showToast('Pilih minimal satu dokumen A4.', 'warning');
+              return;
+            }
+            const todayStr = new Date().toLocaleDateString('id-ID');
+            checkedIds.forEach((docId) => {
+              if (!appState.signedDocIds.includes(docId)) appState.signedDocIds.push(docId);
+              const docObj = appState.suratKeluar.find((s) => s.id === docId);
+              if (docObj) {
+                docObj.statusWorkflow = 'Tertandatangani';
+                docObj.signedBy = ACCOUNTS.pimpinan.name;
+                docObj.signedAt = todayStr;
+                docObj.signatureDataUrl = sigUrl;
+              }
+            });
+            appState.savedSignatureUrl = sigUrl;
+            saveState();
+            pushNotification({
+              title: `TTD Massal A4 (${checkedIds.length} Dokumen)`,
+              message: `Pimpinan membubuhkan TTD pada ${checkedIds.length} dokumen surat keluar format A4.`,
+              type: 'surat',
+              retentionTag: 'Aktif'
+            });
+            renderCurrentView();
+            showToast(`TTD massal diterapkan ke ${checkedIds.length} dokumen A4!`, 'success');
+          });
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // 13. VIEW: RETENSI SURAT MASUK & RETENSI SURAT KELUAR (ARSIPARIS)
+      // -----------------------------------------------------------------------
+      function renderRetensiEditorView(kind) {
+        const isMasuk = kind === 'masuk';
+        const title = isMasuk ? 'Retensi Surat Masuk (Arsiparis)' : 'Retensi Surat Keluar (Arsiparis)';
+        const items = isMasuk ? appState.suratMasuk : appState.suratKeluar.slice(0, 30);
+
+        return `
+          <div class="space-y-6">
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs">
+              <h2 class="text-xl font-extrabold text-slate-900">${escapeHtml(title)}</h2>
+              <p class="text-xs sm:text-sm text-slate-500 mt-1">Atur tahun aktif, tahun inaktif, status retensi (Aktif / Inaktif / Siap Musnah), dan keterangan JRA.</p>
+            </div>
+
+            <div class="space-y-3">
+              ${items.map((item) => {
+                const nomor = isMasuk ? item.nomor : item.nomorSurat;
+                const pihak = isMasuk ? item.pengirim : item.namaPT;
+                return `
+                  <div data-ret-row="${escapeHtml(item.id)}" class="ret-row-card bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span class="font-mono text-xs sm:text-sm font-extrabold text-emerald-700">${escapeHtml(nomor)}</span>
+                        <span class="mx-2 text-slate-300">•</span>
+                        <span class="text-sm font-bold text-slate-900">${escapeHtml(item.perihal)}</span>
+                        <span class="text-xs text-slate-500">(${escapeHtml(pihak)})</span>
+                      </div>
+                      ${retentionBadge(item.retensi.status)}
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+                      <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Tahun Aktif</label>
+                        <input type="number" min="0" max="50" value="${item.retensi.aktifTahun}" class="ret-aktif-input w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+                      </div>
+                      <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Tahun Inaktif</label>
+                        <input type="number" min="0" max="50" value="${item.retensi.inaktifTahun}" class="ret-inaktif-input w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+                      </div>
+                      <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Status Retensi</label>
+                        <select class="ret-status-select w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white font-semibold">
+                          <option value="Aktif" ${item.retensi.status === 'Aktif' ? 'selected' : ''}>Aktif</option>
+                          <option value="Inaktif" ${item.retensi.status === 'Inaktif' ? 'selected' : ''}>Inaktif</option>
+                          <option value="Siap Musnah" ${item.retensi.status === 'Siap Musnah' ? 'selected' : ''}>Siap Musnah</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Keterangan JRA</label>
+                        <input type="text" value="${escapeHtml(item.retensi.keterangan || '')}" class="ret-ket-input w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+                      </div>
+                      <div>
+                        <button type="button" class="ret-save-btn w-full px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition cursor-pointer">
+                          Simpan Retensi
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      function bindRetensiEditorEvents(kind) {
+        const isMasuk = kind === 'masuk';
+        const collection = isMasuk ? appState.suratMasuk : appState.suratKeluar;
+
+        document.querySelectorAll('.ret-save-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const card = btn.closest('.ret-row-card');
+            if (!card) return;
+            const id = card.getAttribute('data-ret-row');
+            const target = collection.find((x) => x.id === id);
+            if (!target) return;
+
+            const aktifTahun = Math.max(0, Number(card.querySelector('.ret-aktif-input').value || 0));
+            const inaktifTahun = Math.max(0, Number(card.querySelector('.ret-inaktif-input').value || 0));
+            const status = card.querySelector('.ret-status-select').value;
+            const keterangan = card.querySelector('.ret-ket-input').value.trim();
+
+            target.retensi.aktifTahun = aktifTahun;
+            target.retensi.inaktifTahun = inaktifTahun;
+            target.retensi.status = status;
+            target.retensi.keterangan = keterangan;
+            saveState();
+
+            const nomor = isMasuk ? target.nomor : target.nomorSurat;
+            pushNotification({
+              title: `Update Retensi: ${nomor}`,
+              message: `Status diubah menjadi "${status}" (Aktif ${aktifTahun} thn, Inaktif ${inaktifTahun} thn).`,
+              type: 'retensi',
+              retentionTag: status
+            });
+
+            renderCurrentView();
+            showToast(`Retensi ${nomor} disimpan (${status}).`, 'success');
+          });
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // 14. VIEW: DAFTAR RETENSI
+      // -----------------------------------------------------------------------
+      function renderDaftarRetensiView() {
+        const allItems = getAllRetentionItems();
+        const filter = appState.retensiFilter || 'ALL';
+        const filtered = filter === 'ALL' ? allItems : allItems.filter((r) => r.status === filter);
+        const showAll = appState.retensiShowAll !== false;
+        const displayed = showAll ? filtered : filtered.slice(0, 100);
+
+        return `
+          <div class="space-y-6">
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div>
+                <h2 class="text-xl font-extrabold text-slate-900">Daftar Retensi (JRA)</h2>
+                <p class="text-xs sm:text-sm text-slate-500 mt-1">Rekapitulasi status retensi Aktif, Inaktif, dan Siap Musnah seluruh ${allItems.length} surat masuk &amp; keluar (${filtered.length} tampil).</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button id="ret-toggle-all-btn" type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 cursor-pointer mr-1">
+                  ${showAll ? 'Batasi 100 Baris' : `Tampilkan Semua (${filtered.length})`}
+                </button>
+                ${['ALL', 'Aktif', 'Inaktif', 'Siap Musnah'].map((st) => `
+                  <button type="button" data-ret-filter="${escapeHtml(st)}" class="ret-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                    filter === st ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }">${st === 'ALL' ? `Semua (${allItems.length})` : st}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+              <div class="overflow-x-auto max-h-[75vh]">
+                <table class="w-full text-left border-collapse">
+                  <thead class="sticky top-0 z-10">
+                    <tr class="bg-slate-900 text-white text-xs uppercase tracking-wider">
+                      <th class="py-3 px-4">Jenis</th>
+                      <th class="py-3 px-4">Nomor Surat</th>
+                      <th class="py-3 px-4">Nama PT / Pengirim</th>
+                      <th class="py-3 px-4">Perihal</th>
+                      <th class="py-3 px-4">Aktif / Inaktif</th>
+                      <th class="py-3 px-4">Keterangan JRA</th>
+                      <th class="py-3 px-4">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 text-xs sm:text-sm">
+                    ${displayed.map((r) => `
+                      <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3 px-4 font-semibold text-slate-700 whitespace-nowrap">${escapeHtml(r.jenis)}</td>
+                        <td class="py-3 px-4 font-mono font-bold text-emerald-700 whitespace-nowrap">${escapeHtml(r.nomor)}</td>
+                        <td class="py-3 px-4 text-slate-900 font-medium">${escapeHtml(r.pihak)}</td>
+                        <td class="py-3 px-4 text-slate-700">${escapeHtml(r.perihal)}</td>
+                        <td class="py-3 px-4 text-slate-600 whitespace-nowrap">${r.aktifTahun} thn / ${r.inaktifTahun} thn</td>
+                        <td class="py-3 px-4 text-slate-500 text-xs">${escapeHtml(r.keterangan || '-')}</td>
+                        <td class="py-3 px-4 whitespace-nowrap">${retentionBadge(r.status)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function bindDaftarRetensiEvents() {
+        const toggleAllBtn = document.getElementById('ret-toggle-all-btn');
+        if (toggleAllBtn) {
+          toggleAllBtn.addEventListener('click', () => {
+            appState.retensiShowAll = !(appState.retensiShowAll !== false);
+            saveState();
+            renderCurrentView();
+          });
+        }
+        document.querySelectorAll('.ret-filter-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            appState.retensiFilter = btn.getAttribute('data-ret-filter');
+            saveState();
+            renderCurrentView();
+          });
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // 15. INITIALIZATION
+      // -----------------------------------------------------------------------
+      loadState();
+      if (appState.currentUser && ACCOUNTS[appState.currentUser]) {
+        loginAsRole(appState.currentUser);
+      } else {
+        loginView.classList.remove('hidden');
+        appShell.classList.add('hidden');
+      }
+    })();
+  </script>
+</body>
+</html>
